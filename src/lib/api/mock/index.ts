@@ -7,7 +7,8 @@ import { handoffReasonLabels } from "@/features/conversations/constants";
 import type { ConversationDetail, HandoffInput, Message } from "@/features/conversations/types";
 
 import { ApiError } from "../errors";
-import { mockAssignees, mockUsers, nextId, seedConversations } from "./db";
+import { activeAssignees, mockUsers, nextId, seedConversations } from "./db";
+import { createMember, listMembers, resetMemberPassword, setOwnPassword, updateMember } from "./team";
 import { createSpecialist, getConfig, publish, runTest, saveRouter, saveSpecialist } from "./agents";
 import {
   createBase,
@@ -46,12 +47,12 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 function currentUser() {
   const id = typeof window === "undefined" ? null : sessionStorage.getItem(SESSION_KEY);
   const user = mockUsers.find((u) => u.id === id);
-  if (!user) throw new ApiError(401, { code: "unauthenticated" });
+  // Desativado no meio da sessão: o backend derruba a sessão na próxima requisição.
+  if (!user || !user.active) throw new ApiError(401, { code: "unauthenticated" });
   return user;
 }
 
-function publicUser(user: (typeof mockUsers)[number]) {
-  const { password: _password, ...rest } = user;
+function publicUser({ password: _p, active: _a, lastLoginAt: _l, createdAt: _c, ...rest }: (typeof mockUsers)[number]) {
   return rest;
 }
 
@@ -81,6 +82,10 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     const { email, password } = body as { email: string; password: string };
     const user = mockUsers.find((u) => u.email === email.toLowerCase() && u.password === password);
     if (!user) throw new ApiError(401, { code: "invalid_credentials", message: "E-mail ou senha incorretos." });
+    if (!user.active) {
+      throw new ApiError(403, { code: "account_disabled", message: "Seu acesso foi desativado. Fale com o administrador da sua empresa." });
+    }
+    user.lastLoginAt = new Date().toISOString();
     sessionStorage.setItem(SESSION_KEY, user.id);
     return publicUser(user);
   }
@@ -89,6 +94,11 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     return undefined;
   }
   if (route === "GET /auth/me") return publicUser(currentUser());
+  if (route === "POST /auth/password") {
+    const user = currentUser();
+    setOwnPassword(user, (body as { password: string }).password);
+    return publicUser(user);
+  }
 
   // ---------- painel ----------
   if (route === "GET /reports/overview") {
@@ -155,9 +165,33 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
   }
 
   // ---------- equipe ----------
+  if (path.startsWith("/team/members")) {
+    const user = currentUser();
+    if (user.role !== "admin") throw new ApiError(403, { code: "forbidden" });
+    if (route === "GET /team/members") return listMembers();
+    if (route === "POST /team/members") return createMember(body as Parameters<typeof createMember>[0]);
+    const m = path.match(/^\/team\/members\/([^/]+)(\/reset-password)?$/);
+    if (m && method === "PATCH" && !m[2]) {
+      const member = updateMember(m[1], body as Parameters<typeof updateMember>[1], user.id);
+      // Quem perde o acesso devolve as conversas para a fila.
+      if (member.status === "disabled") {
+        for (const c of db.conversations) {
+          if (c.assignee?.id === member.id && c.mode === "human") {
+            c.mode = "queue";
+            c.assignee = null;
+            push(c, { author: "system", text: `Voltou para a fila: o acesso de ${member.name} foi desativado`, authorName: null, agentLabel: null });
+          }
+        }
+      }
+      return member;
+    }
+    if (m && method === "POST" && m[2]) {
+      return resetMemberPassword(m[1], (body as { temporaryPassword: string }).temporaryPassword, user.id);
+    }
+  }
   if (route === "GET /team/assignees") {
     currentUser();
-    return mockAssignees;
+    return activeAssignees();
   }
 
   // ---------- conversas ----------
@@ -192,7 +226,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
           ? null
           : input.assignTo === "me"
             ? { id: user.id, name: user.name }
-            : (mockAssignees.find((a) => a.id === input.assignTo) ?? null);
+            : (activeAssignees().find((a) => a.id === input.assignTo) ?? null);
       conversation.mode = assignee ? "human" : "queue";
       conversation.assignee = assignee;
       conversation.handoff = { origin: "manual", reason: input.reason, note: input.note || null, requestedBy: user.name, at: new Date().toISOString() };

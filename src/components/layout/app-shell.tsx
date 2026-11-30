@@ -24,11 +24,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const unauthorized = session.error instanceof ApiError && session.error.isUnauthorized;
 
+  // Com senha provisória, a pessoa cria a própria senha antes de usar o painel.
+  const mustChangePassword = !!session.data?.mustChangePassword;
+
   useEffect(() => {
     if (unauthorized) router.replace(`${routes.login}?next=${encodeURIComponent(pathname)}`);
-  }, [unauthorized, router, pathname]);
+    else if (mustChangePassword) router.replace(routes.firstAccess);
+  }, [unauthorized, mustChangePassword, router, pathname]);
 
-  if (session.isPending || unauthorized) return <ShellSkeleton />;
+  if (session.isPending || unauthorized || mustChangePassword) return <ShellSkeleton />;
   if (session.isError) throw session.error; // cai no error.tsx do grupo
 
   const role = session.data.role;

@@ -271,6 +271,31 @@ para o cliente não receber mensagem em dobro.
 sem isso o `MutationCache` mostra um aviso global. Um `onError` passado no `mutate()` não desliga
 o aviso global.
 
+## Equipe
+
+`src/features/team`, em `/equipe`, para o administrador (`team:manage`). Sem convite por e-mail:
+o administrador cadastra a pessoa com uma senha provisória e passa os dados por um canal dele.
+
+| Parte | Como funciona |
+|---|---|
+| Lista | pessoa (iniciais, nome, e-mail), perfil, situação e último acesso. "Aguardando primeiro acesso" vem primeiro, desativados por último. Busca a partir de 6 pessoas. Abaixo de `md`, perfil e situação viram etiquetas embaixo do nome |
+| Cadastrar | nome, e-mail, perfil em cartões com uma frase sobre o que cada um faz e senha provisória já gerada (`crypto.getRandomValues`, formato `rovi-4827-tamu`, sem caracteres parecidos). Depois de salvar, mostra os dados uma única vez, com "Copiar mensagem com os dados" |
+| Ações por pessoa | mudar perfil, redefinir senha (gera outra provisória e volta a "aguardando primeiro acesso"), desativar ou reativar. Desativar devolve as conversas dela para a fila |
+| Proteções | ninguém muda o próprio perfil ou acesso, e a empresa nunca fica sem administrador ativo. A tela já bloqueia, e o backend recusa com `409 last_admin` e `409 self_change` |
+| Primeiro acesso | `mustChangePassword` na sessão. O login e o `AppShell` mandam para `/primeiro-acesso`, onde a pessoa cria a própria senha (`POST /auth/password`) |
+| Esqueci minha senha | no login, explica que o administrador redefine a senha na tela Equipe |
+
+Regra de senha (provisória e definitiva, igual no backend): pelo menos 8 caracteres, com letra e
+número (`features/auth/password.ts`). Login de quem está desativado responde `403 account_disabled`.
+
+| Contrato | Uso |
+|---|---|
+| `GET /team/members` | `{id, name, email, role, status: invited\|active\|disabled, lastLoginAt, createdAt}` |
+| `POST /team/members` | `{name, email, role, temporaryPassword}`; `409 email_taken` |
+| `PATCH /team/members/{id}` | `{role?}` ou `{active?}` |
+| `POST /team/members/{id}/reset-password` | `{temporaryPassword}` |
+| `POST /auth/password` | `{password}`, devolve a sessão sem `mustChangePassword` |
+
 ## Atualização em tempo real
 
 No MVP é polling: lista a cada 10s e conversa aberta a cada 5s (`features/conversations/constants.ts`).

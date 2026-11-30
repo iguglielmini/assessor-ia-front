@@ -9,13 +9,23 @@ const minutesAgo = (min: number) => new Date(Date.now() - min * 60_000).toISOStr
 
 export const mockCompany: Company = { id: "c_aurora", name: "Aurora Calçados", segment: "varejo", timezone: "America/Sao_Paulo" };
 
-export const mockUsers: (SessionUser & { password: string })[] = [
-  { id: "u_marina", name: "Marina Souza", email: "marina@auroracalcados.com.br", password: "demo", role: "admin", company: mockCompany },
-  { id: "u_bianca", name: "Bianca Rocha", email: "bianca@auroracalcados.com.br", password: "demo", role: "manager", company: mockCompany },
-  { id: "u_carlos", name: "Carlos Nunes", email: "carlos@auroracalcados.com.br", password: "demo", role: "agent", company: mockCompany },
+/** Usuário do banco simulado: o da sessão mais o que só o servidor guarda. */
+export type MockUser = SessionUser & { password: string; active: boolean; lastLoginAt: string | null; createdAt: string };
+
+const daysAgo = (days: number) => minutesAgo(days * 24 * 60);
+const user = (u: Omit<MockUser, "company">): MockUser => ({ ...u, company: mockCompany });
+
+export const mockUsers: MockUser[] = [
+  user({ id: "u_marina", name: "Marina Souza", email: "marina@auroracalcados.com.br", password: "demo", role: "admin", mustChangePassword: false, active: true, lastLoginAt: minutesAgo(5), createdAt: daysAgo(90) }),
+  user({ id: "u_bianca", name: "Bianca Rocha", email: "bianca@auroracalcados.com.br", password: "demo", role: "manager", mustChangePassword: false, active: true, lastLoginAt: minutesAgo(80), createdAt: daysAgo(60) }),
+  user({ id: "u_carlos", name: "Carlos Nunes", email: "carlos@auroracalcados.com.br", password: "demo", role: "agent", mustChangePassword: false, active: true, lastLoginAt: daysAgo(1), createdAt: daysAgo(45) }),
+  // Cadastrado e ainda sem primeiro acesso: entra com a senha provisória e cai na troca de senha.
+  user({ id: "u_diego", name: "Diego Alves", email: "diego@auroracalcados.com.br", password: "vemo-4827-tasu", role: "agent", mustChangePassword: true, active: true, lastLoginAt: null, createdAt: daysAgo(1) }),
+  user({ id: "u_paula", name: "Paula Teixeira", email: "paula@auroracalcados.com.br", password: "demo", role: "agent", mustChangePassword: false, active: false, lastLoginAt: daysAgo(40), createdAt: daysAgo(120) }),
 ];
 
-export const mockAssignees = mockUsers.map(({ id, name }) => ({ id, name }));
+/** Quem pode receber uma conversa transferida: só quem tem acesso. */
+export const activeAssignees = () => mockUsers.filter((u) => u.active).map(({ id, name }) => ({ id, name }));
 
 function conversation(c: Omit<ConversationDetail, "lastMessage" | "lastMessageAt">): ConversationDetail {
   const last = c.messages[c.messages.length - 1];

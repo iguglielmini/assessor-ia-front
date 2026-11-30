@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { env } from "@/config/env";
-import { ApiError } from "@/lib/api/errors";
+import { routes } from "@/config/routes";
+import { ApiError, errorMessage } from "@/lib/api/errors";
 
 import { homeFor, useLogin } from "../hooks";
 import { loginInputSchema, type LoginInput } from "../types";
@@ -19,6 +20,8 @@ export function LoginForm() {
   const next = useSearchParams().get("next");
   const login = useLogin();
   const [showPassword, setShowPassword] = useState(false);
+  // Sem e-mail no MVP: quem redefine a senha é o administrador, na tela Equipe.
+  const [forgot, setForgot] = useState(false);
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginInputSchema),
@@ -31,7 +34,8 @@ export function LoginForm() {
       onSuccess: (user) => {
         // Só aceita caminhos internos no "next", para não virar redirecionamento aberto.
         const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : null;
-        router.replace(safeNext ?? homeFor(user.role));
+        if (user.mustChangePassword) router.replace(routes.firstAccess);
+        else router.replace(safeNext ?? homeFor(user.role));
       },
     });
   });
@@ -39,9 +43,11 @@ export function LoginForm() {
   const loginError =
     login.error instanceof ApiError && login.error.status === 401
       ? "E-mail ou senha incorretos. Confira os dados e tente de novo."
-      : login.error
-        ? "Não foi possível entrar agora. Tente de novo em instantes."
-        : null;
+      : login.error instanceof ApiError && login.error.status === 403
+        ? errorMessage(login.error)
+        : login.error
+          ? "Não foi possível entrar agora. Tente de novo em instantes."
+          : null;
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex w-full max-w-sm flex-col gap-5" aria-labelledby="login-title">
@@ -49,7 +55,9 @@ export function LoginForm() {
         <h1 id="login-title" className="font-display text-3xl font-semibold">
           Entrar
         </h1>
-        <p className="text-sm text-muted-foreground">Use o e-mail do convite que você recebeu.</p>
+        <p className="text-sm text-muted-foreground">
+          Use o e-mail e a senha que o administrador da sua empresa passou.
+        </p>
       </div>
 
       {loginError && (
@@ -60,16 +68,28 @@ export function LoginForm() {
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">E-mail</Label>
-        <Input id="email" type="email" autoComplete="username" aria-invalid={!!errors.email} {...form.register("email")} />
+        <Input
+          id="email"
+          type="email"
+          autoComplete="username"
+          aria-invalid={!!errors.email}
+          {...form.register("email")}
+        />
         {errors.email && <p className="text-xs text-danger">{errors.email.message}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
           <Label htmlFor="password">Senha</Label>
-          <a href="#esqueci" className="text-sm font-semibold text-primary hover:underline">
+          <button
+            type="button"
+            aria-expanded={forgot}
+            aria-controls="forgot-help"
+            onClick={() => setForgot((v) => !v)}
+            className="cursor-pointer rounded text-sm font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
             Esqueci minha senha
-          </a>
+          </button>
         </div>
         <div className="flex gap-2">
           <Input
@@ -79,11 +99,22 @@ export function LoginForm() {
             aria-invalid={!!errors.password}
             {...form.register("password")}
           />
-          <Button type="button" variant="outline" aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((v) => !v)}
+          >
             {showPassword ? "Ocultar" : "Mostrar"}
           </Button>
         </div>
         {errors.password && <p className="text-xs text-danger">{errors.password.message}</p>}
+        {forgot && (
+          <p id="forgot-help" className="rounded-lg bg-info-soft px-3 py-2.5 text-sm leading-relaxed text-info">
+            Peça ao administrador da sua empresa para redefinir a sua senha na tela Equipe. Você recebe uma senha
+            provisória e cria uma nova no primeiro acesso.
+          </p>
+        )}
       </div>
 
       <Button type="submit" size="lg" disabled={login.isPending}>
@@ -93,7 +124,8 @@ export function LoginForm() {
       {env.apiMock && (
         <p className="rounded-lg bg-secondary p-3 text-xs leading-relaxed text-secondary-foreground">
           <strong>Modo simulado.</strong> Senha <code>demo</code> para marina@ (administradora), bianca@ (gerente) ou
-          carlos@ (funcionário), todos com @auroracalcados.com.br.
+          carlos@ (funcionário), todos com @auroracalcados.com.br. Para ver o primeiro acesso, entre como diego@ com a
+          senha provisória <code>vemo-4827-tasu</code>.
         </p>
       )}
 

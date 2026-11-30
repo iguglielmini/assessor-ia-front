@@ -1,6 +1,7 @@
 /** Todas as URLs do app num lugar só. Evita strings soltas espalhadas pelos componentes. */
 export const routes = {
   login: "/login",
+  firstAccess: "/primeiro-acesso",
 
   overview: "/painel",
   conversations: "/conversas",

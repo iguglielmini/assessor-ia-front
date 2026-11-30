@@ -7,6 +7,7 @@ import { routes } from "@/config/routes";
 import { useAgentsUi } from "@/features/agents/store";
 import { useConversationsUi } from "@/features/conversations/store";
 import { useKnowledgeUi } from "@/features/knowledge/store";
+import { useTeamUi } from "@/features/team/store";
 import { can, type Permission, type Role } from "@/lib/permissions";
 
 import { authApi } from "./api";
@@ -26,6 +27,16 @@ export function useSession() {
 export function usePermission(permission: Permission) {
   const { data: user } = useSession();
   return can(user?.role, permission);
+}
+
+/** Tela de criar a própria senha, no primeiro acesso ou depois de uma senha redefinida. */
+export function useSetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.setPassword,
+    meta: { inlineError: true },
+    onSuccess: (user) => queryClient.setQueryData(sessionKey, user),
+  });
 }
 
 /** Primeira tela depois do login: quem acompanha a operação abre no painel, o funcionário na caixa. */
@@ -57,6 +68,7 @@ export function useLogout() {
       useConversationsUi.getState().reset();
       useKnowledgeUi.getState().reset();
       useAgentsUi.getState().reset();
+      useTeamUi.getState().reset();
       router.replace(routes.login);
     },
   });
