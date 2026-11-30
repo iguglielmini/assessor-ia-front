@@ -18,6 +18,16 @@ import {
   reprocessDocument,
   uploadDocument,
 } from "./knowledge";
+import {
+  connectTelegram,
+  disconnect,
+  getChannels,
+  listEvents,
+  saveTwilio,
+  sendTest,
+  validateTelegram,
+  verifyWhatsapp,
+} from "./channels";
 import { mockLive, mockOverview } from "./reports";
 import type { Period } from "@/features/reports/types";
 
@@ -126,6 +136,22 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
       return patchDocument(doc[1], body as Parameters<typeof patchDocument>[1], user.name);
     }
     if (doc && method === "POST" && doc[2]) return reprocessDocument(doc[1], user.name);
+  }
+
+  // ---------- canais ----------
+  if (path.startsWith("/channels")) {
+    const user = currentUser();
+    // Mesma regra do backend: canais são do administrador.
+    if (user.role !== "admin") throw new ApiError(403, { code: "forbidden" });
+    if (route === "GET /channels") return getChannels();
+    if (route === "GET /channels/events") return listEvents(Number(query?.limit ?? 20));
+    if (route === "POST /channels/telegram/validate") return validateTelegram(body as { token: string });
+    if (route === "POST /channels/telegram") return connectTelegram(body as { token: string });
+    if (route === "POST /channels/whatsapp") return saveTwilio(body as Parameters<typeof saveTwilio>[0]);
+    if (route === "POST /channels/whatsapp/verify") return verifyWhatsapp();
+    const ch = path.match(/^\/channels\/(telegram|whatsapp)(\/test)?$/);
+    if (ch && method === "POST" && ch[2]) return sendTest(ch[1] as "telegram" | "whatsapp");
+    if (ch && method === "DELETE" && !ch[2]) return disconnect(ch[1] as "telegram" | "whatsapp");
   }
 
   // ---------- equipe ----------

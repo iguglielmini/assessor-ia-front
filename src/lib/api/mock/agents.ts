@@ -20,12 +20,7 @@ import type {
 import { ApiError } from "../errors";
 import { listBases, listDocuments } from "./knowledge";
 
-type SpecialistRecord = {
-  id: string;
-  draft: SpecialistDraft;
-  published: SpecialistDraft | null;
-  updatedAt: string;
-};
+type SpecialistRecord = { id: string; draft: SpecialistDraft; published: SpecialistDraft | null; updatedAt: string };
 
 const iso = (ms: number) => new Date(ms).toISOString();
 let seq = 300;
@@ -36,29 +31,15 @@ const routerDraft: RouterConfig = {
   fallback: "ask",
   confidenceThreshold: 0.6,
   maxIntentsPerMessage: 2,
-  handoffRules: {
-    noAnswer: true,
-    customerAsks: true,
-    misunderstandings: 2,
-    toolFailure: true,
-  },
+  handoffRules: { noAnswer: true, customerAsks: true, misunderstandings: 2, toolFailure: true },
 };
 
-const router = {
-  draft: structuredClone(routerDraft),
-  published: structuredClone(routerDraft) as RouterConfig | null,
-};
+const router = { draft: structuredClone(routerDraft), published: structuredClone(routerDraft) as RouterConfig | null };
 
 const vendas: SpecialistDraft = {
   name: "Vendas",
-  intent:
-    "Dúvidas de compra: preço, disponibilidade de modelos e tamanhos, promoções e formas de pagamento.",
-  examples: [
-    "Quanto custa o tênis Trilha Pro?",
-    "Tem o 42 em azul?",
-    "Está em promoção?",
-    "Parcela em quantas vezes?",
-  ],
+  intent: "Dúvidas de compra: preço, disponibilidade de modelos e tamanhos, promoções e formas de pagamento.",
+  examples: ["Quanto custa o tênis Trilha Pro?", "Tem o 42 em azul?", "Está em promoção?", "Parcela em quantas vezes?"],
   instructions:
     "Responda sobre produtos, preços e promoções usando só as bases. Cite promoção apenas se estiver dentro da validade. Ao final, ofereça ajuda para concluir a compra.",
   baseIds: ["b_manual", "b_promo"],
@@ -68,14 +49,8 @@ const vendas: SpecialistDraft = {
 
 const trocas: SpecialistDraft = {
   name: "Trocas e devoluções",
-  intent:
-    "Trocas de tamanho, devoluções, produtos com defeito e reembolso de pedidos já recebidos.",
-  examples: [
-    "Quero trocar o tamanho",
-    "Veio com defeito",
-    "Como devolvo?",
-    "Quero meu dinheiro de volta",
-  ],
+  intent: "Trocas de tamanho, devoluções, produtos com defeito e reembolso de pedidos já recebidos.",
+  examples: ["Quero trocar o tamanho", "Veio com defeito", "Como devolvo?", "Quero meu dinheiro de volta"],
   instructions:
     "Explique a política de trocas com clareza. Se o cliente precisar de etiqueta, estorno ou consulta de pedido, transfira para a equipe com o número do pedido.",
   baseIds: ["b_trocas"],
@@ -93,10 +68,7 @@ const specialists: SpecialistRecord[] = [
   {
     id: "a_trocas",
     // Rascunho com instruções novas, ainda não publicadas.
-    draft: {
-      ...structuredClone(trocas),
-      instructions: `${trocas.instructions} Seja acolhedor quando houver defeito.`,
-    },
+    draft: { ...structuredClone(trocas), instructions: `${trocas.instructions} Seja acolhedor quando houver defeito.` },
     published: structuredClone(trocas),
     updatedAt: iso(Date.now() - 3_600_000),
   },
@@ -104,13 +76,8 @@ const specialists: SpecialistRecord[] = [
     id: "a_entregas",
     draft: {
       name: "Entregas",
-      intent:
-        "Prazo de entrega, valor do frete, rastreio e retirada de pedidos.",
-      examples: [
-        "Quanto tempo demora para chegar?",
-        "Qual o frete para João Pessoa?",
-        "Onde está meu pedido?",
-      ],
+      intent: "Prazo de entrega, valor do frete, rastreio e retirada de pedidos.",
+      examples: ["Quanto tempo demora para chegar?", "Qual o frete para João Pessoa?", "Onde está meu pedido?"],
       instructions:
         "Informe prazos e frete conforme as bases. Para rastrear um pedido específico, transfira para a equipe.",
       baseIds: [],
@@ -126,8 +93,7 @@ let publishedVersion = 3;
 let publishedAt: string | null = iso(Date.now() - 86_400_000 * 4);
 let publishedBy: string | null = "Marina Souza";
 
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function stateOf(draft: unknown, published: unknown | null): PublishState {
   if (published === null) return "new";
@@ -152,9 +118,7 @@ export function getConfig(): AgentsConfig {
     publishedVersion,
     publishedAt,
     publishedBy,
-    pendingChanges:
-      list.filter((s) => s.state !== "published").length +
-      (routerState === "published" ? 0 : 1),
+    pendingChanges: list.filter((s) => s.state !== "published").length + (routerState === "published" ? 0 : 1),
   };
 }
 
@@ -162,11 +126,7 @@ function checkBases(baseIds: string[]) {
   const known = new Map(listBases().map((b) => [b.id, b]));
   for (const id of baseIds) {
     const base = known.get(id);
-    if (!base)
-      throw new ApiError(422, {
-        code: "base_not_found",
-        message: "Uma das bases não existe mais.",
-      });
+    if (!base) throw new ApiError(422, { code: "base_not_found", message: "Uma das bases não existe mais." });
     // Mesma regra do backend: base interna nunca vai para agente que fala com cliente.
     if (base.internal) {
       throw new ApiError(422, {
@@ -184,15 +144,8 @@ export function saveRouter(input: RouterConfig) {
 
 export function createSpecialist(draft: SpecialistDraft) {
   checkBases(draft.baseIds);
-  if (
-    specialists.some(
-      (s) => s.draft.name.toLowerCase() === draft.name.trim().toLowerCase(),
-    )
-  ) {
-    throw new ApiError(409, {
-      code: "agent_exists",
-      message: "Já existe um agente com esse nome.",
-    });
+  if (specialists.some((s) => s.draft.name.toLowerCase() === draft.name.trim().toLowerCase())) {
+    throw new ApiError(409, { code: "agent_exists", message: "Já existe um agente com esse nome." });
   }
   const rec: SpecialistRecord = {
     id: `a_${++seq}`,
@@ -206,11 +159,7 @@ export function createSpecialist(draft: SpecialistDraft) {
 
 export function saveSpecialist(id: string, draft: SpecialistDraft) {
   const rec = specialists.find((s) => s.id === id);
-  if (!rec)
-    throw new ApiError(404, {
-      code: "agent_not_found",
-      message: "Agente não encontrado.",
-    });
+  if (!rec) throw new ApiError(404, { code: "agent_not_found", message: "Agente não encontrado." });
   checkBases(draft.baseIds);
   rec.draft = structuredClone(draft);
   rec.updatedAt = iso(Date.now());
@@ -234,8 +183,7 @@ export function publish(userName: string) {
 
 // ---------- simulador ----------
 
-const normalize = (text: string) =>
-  text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 const STOPWORDS = new Set(
   "para como quanto quero voces voce esta isso essa esse pelo pela sobre qual quais minha meu tenho onde quando porque pode podem fazer temos".split(
@@ -244,31 +192,19 @@ const STOPWORDS = new Set(
 );
 
 function keywords(agent: SpecialistDraft) {
-  const words =
-    normalize(`${agent.intent} ${agent.examples.join(" ")}`).match(
-      /[a-z0-9]{4,}/g,
-    ) ?? [];
+  const words = normalize(`${agent.intent} ${agent.examples.join(" ")}`).match(/[a-z0-9]{4,}/g) ?? [];
   return new Set(words.filter((w) => !STOPWORDS.has(w)));
 }
 
 /** Respostas prontas por assunto, para o simulador parecer real. */
 const canned: { match: RegExp; text: string }[] = [
-  {
-    match: /(custa|preco|valor|quanto)/,
-    text: "O Tênis Trilha Pro sai por R$ 349,90 e tem do 37 ao 44.",
-  },
+  { match: /(custa|preco|valor|quanto)/, text: "O Tênis Trilha Pro sai por R$ 349,90 e tem do 37 ao 44." },
   {
     match: /(promoc|desconto|black)/,
     text: "A campanha de Black Friday começa amanhã com 20% de desconto em toda a linha Trilha.",
   },
-  {
-    match: /(parcel|cartao|pix)/,
-    text: "Parcelamos em até 6x sem juros no cartão para compras acima de R$ 300.",
-  },
-  {
-    match: /(tem o|tamanho|numero|azul|preto)/,
-    text: "Temos o Trilha Pro azul no 42 a pronta entrega.",
-  },
+  { match: /(parcel|cartao|pix)/, text: "Parcelamos em até 6x sem juros no cartão para compras acima de R$ 300." },
+  { match: /(tem o|tamanho|numero|azul|preto)/, text: "Temos o Trilha Pro azul no 42 a pronta entrega." },
   {
     match: /(troca|trocar)/,
     text: "A primeira troca de tamanho é gratuita em até 30 dias após o recebimento, com o produto sem uso.",
@@ -289,27 +225,13 @@ const HUMAN =
   /(falar|conversar|atendimento) com (uma |um |alguma |algum )?(pessoa|atendente|humano|alguem)|\b(atendente|humano)\b/;
 const ASK_PREFIX = "Não entendi bem.";
 
-export function runTest(args: {
-  version: TestVersion;
-  history: TestMessage[];
-  text: string;
-}): TestReply {
+export function runTest(args: { version: TestVersion; history: TestMessage[]; text: string }): TestReply {
   const started = Date.now();
   const cfg = args.version === "published" ? router.published : router.draft;
-  if (!cfg)
-    throw new ApiError(409, {
-      code: "not_published",
-      message: "Ainda não há versão publicada.",
-    });
+  if (!cfg) throw new ApiError(409, { code: "not_published", message: "Ainda não há versão publicada." });
   const team = specialists
-    .map((s) => ({
-      id: s.id,
-      agent: args.version === "published" ? s.published : s.draft,
-    }))
-    .filter(
-      (s): s is { id: string; agent: SpecialistDraft } =>
-        !!s.agent && s.agent.active,
-    );
+    .map((s) => ({ id: s.id, agent: args.version === "published" ? s.published : s.draft }))
+    .filter((s): s is { id: string; agent: SpecialistDraft } => !!s.agent && s.agent.active);
 
   const text = normalize(args.text);
   const base = { steps: 2, latencyMs: 0 };
@@ -325,44 +247,25 @@ export function runTest(args: {
           sources: [],
         },
       ],
-      trace: {
-        intents: [],
-        outcome: "handoff",
-        handoffReason: "Cliente pediu uma pessoa",
-        ...base,
-        latencyMs: 900,
-      },
+      trace: { intents: [], outcome: "handoff", handoffReason: "Cliente pediu uma pessoa", ...base, latencyMs: 900 },
     };
   }
 
   const intents = team
     .map(({ id, agent }) => {
       const hits = [...keywords(agent)].filter((k) => text.includes(k)).length;
-      const confidence = hits
-        ? Math.min(0.97, 0.45 + hits * 0.17)
-        : 0.08 + (agent.name.length % 5) * 0.03;
-      return {
-        agentId: id,
-        agentName: agent.name,
-        confidence: Math.round(confidence * 100) / 100,
-        selected: false,
-      };
+      const confidence = hits ? Math.min(0.97, 0.45 + hits * 0.17) : 0.08 + (agent.name.length % 5) * 0.03;
+      return { agentId: id, agentName: agent.name, confidence: Math.round(confidence * 100) / 100, selected: false };
     })
     .sort((a, b) => b.confidence - a.confidence);
 
-  const chosen = intents
-    .filter((i) => i.confidence >= cfg.confidenceThreshold)
-    .slice(0, cfg.maxIntentsPerMessage);
+  const chosen = intents.filter((i) => i.confidence >= cfg.confidenceThreshold).slice(0, cfg.maxIntentsPerMessage);
   for (const c of chosen) c.selected = true;
 
   if (!chosen.length) {
     // Quantas vezes seguidas o roteador já pediu esclarecimento.
     let misses = 0;
-    for (
-      let i = args.history.length - 1;
-      i >= 0 && args.history[i].role === "assistant";
-      i -= 2
-    ) {
+    for (let i = args.history.length - 1; i >= 0 && args.history[i].role === "assistant"; i -= 2) {
       if (args.history[i].text.startsWith(ASK_PREFIX)) misses += 1;
       else break;
     }
@@ -381,9 +284,7 @@ export function runTest(args: {
           intents,
           outcome: "handoff",
           handoffReason:
-            cfg.fallback === "handoff"
-              ? "Assunto não identificado"
-              : `Não entendeu ${limit} vezes seguidas`,
+            cfg.fallback === "handoff" ? "Assunto não identificado" : `Não entendeu ${limit} vezes seguidas`,
           ...base,
           latencyMs: Date.now() - started + 1100,
         },
@@ -399,13 +300,7 @@ export function runTest(args: {
           sources: [],
         },
       ],
-      trace: {
-        intents,
-        outcome: "asked",
-        handoffReason: null,
-        ...base,
-        latencyMs: Date.now() - started + 1000,
-      },
+      trace: { intents, outcome: "asked", handoffReason: null, ...base, latencyMs: Date.now() - started + 1000 },
     };
   }
 
@@ -419,12 +314,9 @@ export function runTest(args: {
       .map((d) => ({ title: d.title, baseName: bases.get(d.baseId) ?? "" }));
 
     const own = keywords(agent);
-    const answer = canned.find(
-      (a) => a.match.test(text) && [...own].some((k) => a.match.test(k)),
-    );
+    const answer = canned.find((a) => a.match.test(text) && [...own].some((k) => a.match.test(k)));
     if (!answer || !sources.length) {
-      if (cfg.handoffRules.noAnswer && agent.canHandoff)
-        handoffReason = `${agent.name} não achou base para responder`;
+      if (cfg.handoffRules.noAnswer && agent.canHandoff) handoffReason = `${agent.name} não achou base para responder`;
       return {
         agentId: c.agentId,
         agentName: agent.name,
@@ -432,12 +324,7 @@ export function runTest(args: {
         sources: [],
       };
     }
-    return {
-      agentId: c.agentId,
-      agentName: agent.name,
-      text: answer.text,
-      sources,
-    };
+    return { agentId: c.agentId, agentName: agent.name, text: answer.text, sources };
   });
 
   return {

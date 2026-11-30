@@ -23,10 +23,7 @@ export function AgentsView() {
 
   if (isPending) {
     return (
-      <div
-        className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]"
-        aria-busy="true"
-      >
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" aria-busy="true">
         <Skeleton className="h-[520px] rounded-xl" />
       </div>
     );
@@ -34,10 +31,7 @@ export function AgentsView() {
 
   if (isError || !config) {
     return (
-      <div
-        role="alert"
-        className="flex flex-col items-start gap-3 rounded-xl border bg-card p-5 text-sm"
-      >
+      <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border bg-card p-5 text-sm">
         Não foi possível carregar os agentes.
         <Button variant="outline" size="sm" onClick={() => refetch()}>
           Tentar de novo
@@ -53,9 +47,7 @@ export function AgentsView() {
       {/* O fluxograma ocupa a largura toda. O painel só aparece quando a pessoa abre um bloco ou o teste. */}
       <div
         className={
-          panelOpen
-            ? "grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]"
-            : "grid items-start gap-5"
+          panelOpen ? "grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "grid items-start gap-5"
         }
       >
         <FlowMap config={config} />
@@ -78,9 +70,7 @@ function DiscardDialog() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Descartar alterações?</DialogTitle>
-          <DialogDescription>
-            O que você mudou neste bloco ainda não foi salvo e vai se perder.
-          </DialogDescription>
+          <DialogDescription>O que você mudou neste bloco ainda não foi salvo e vai se perder.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={cancel}>

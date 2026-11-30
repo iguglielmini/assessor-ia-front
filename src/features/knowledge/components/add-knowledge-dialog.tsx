@@ -37,8 +37,18 @@ import { formatBytes } from "./format";
 import { useCompanyTimeZone } from "./use-company-timezone";
 import { timeZoneLabel, ValidityFields } from "./validity-fields";
 
-const modes: { value: AddMode; label: string; icon: typeof FileUp; hint: string }[] = [
-  { value: "file", label: "Enviar arquivo", icon: FileUp, hint: "PDF, imagem (JPG, PNG, WebP) ou TXT, até 20 MB." },
+const modes: {
+  value: AddMode;
+  label: string;
+  icon: typeof FileUp;
+  hint: string;
+}[] = [
+  {
+    value: "file",
+    label: "Enviar arquivo",
+    icon: FileUp,
+    hint: "PDF, imagem (JPG, PNG, WebP) ou TXT, até 20 MB.",
+  },
   {
     value: "text",
     label: "Escrever",
@@ -136,7 +146,6 @@ function FileForm() {
           selectDoc(doc.id);
           close();
         },
-        onError: () => {},
       },
     );
   });
@@ -231,7 +240,13 @@ function TextForm() {
 
   const form = useForm<TextValues>({
     resolver: zodResolver(textSchema),
-    defaultValues: { baseId: useDefaultBase(), title: "", content: "", validFrom: "", validUntil: "" },
+    defaultValues: {
+      baseId: useDefaultBase(),
+      title: "",
+      content: "",
+      validFrom: "",
+      validUntil: "",
+    },
   });
   const { errors } = form.formState;
 
@@ -249,7 +264,6 @@ function TextForm() {
           selectDoc(doc.id);
           close();
         },
-        onError: () => {},
       },
     );
   });

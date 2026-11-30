@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  CircleAlert,
-  DoorOpen,
-  FlaskConical,
-  HelpCircle,
-  Plus,
-  Search,
-  Users,
-} from "lucide-react";
+import { CircleAlert, DoorOpen, FlaskConical, HelpCircle, Plus, Search, Users } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -40,17 +32,12 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
   const is = (sel: Selection) =>
     !!selection &&
     sel.kind === selection.kind &&
-    (sel.kind !== "agent" ||
-      (selection.kind === "agent" && selection.id === sel.id));
+    (sel.kind !== "agent" || (selection.kind === "agent" && selection.id === sel.id));
 
   const { router, specialists } = config;
   const active = specialists.filter((s) => s.active).length;
   const term = normalize(query.trim());
-  const visible = term
-    ? specialists.filter((s) =>
-        normalize(`${s.name} ${s.intent}`).includes(term),
-      )
-    : specialists;
+  const visible = term ? specialists.filter((s) => normalize(`${s.name} ${s.intent}`).includes(term)) : specialists;
   const teamRules = [
     router.handoffRules.customerAsks,
     router.handoffRules.noAnswer,
@@ -58,18 +45,13 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
   ].filter(Boolean).length;
 
   return (
-    <section
-      aria-labelledby="flow-title"
-      className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5"
-    >
+    <section aria-labelledby="flow-title" className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="flow-title" className="text-base font-semibold">
             Como o atendimento funciona
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Clique em um bloco para ver e ajustar.
-          </p>
+          <p className="text-xs text-muted-foreground">Clique em um bloco para ver e ajustar.</p>
         </div>
         <Button variant="outline" size="sm" onClick={openTest}>
           <FlaskConical aria-hidden="true" />
@@ -79,18 +61,12 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
 
       {path && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className="size-2.5 rounded-full bg-primary"
-          />
+          <span aria-hidden="true" className="size-2.5 rounded-full bg-primary" />
           Em destaque, o caminho da última mensagem de teste.
         </p>
       )}
 
-      <ol
-        aria-label="Etapas do atendimento"
-        className="flex flex-col items-stretch"
-      >
+      <ol aria-label="Etapas do atendimento" className="flex flex-col items-stretch">
         <li className="flex justify-center">
           <FlowNode
             className="w-full max-w-xs"
@@ -143,9 +119,7 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
                     agent={agent}
                     selected={is({ kind: "agent", id: agent.id })}
                     passed={!!path?.agentIds.has(agent.id)}
-                    onClick={() =>
-                      requestSelect({ kind: "agent", id: agent.id })
-                    }
+                    onClick={() => requestSelect({ kind: "agent", id: agent.id })}
                   />
                 </li>
               ))}
@@ -157,8 +131,7 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
                     aria-current={is({ kind: "new" }) ? "true" : undefined}
                     className={cn(
                       "flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none",
-                      is({ kind: "new" }) &&
-                        "border-primary bg-accent text-foreground",
+                      is({ kind: "new" }) && "border-primary bg-accent text-foreground",
                     )}
                   >
                     <Plus aria-hidden="true" className="size-4" />
@@ -168,9 +141,7 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
               )}
             </ul>
             {term && !visible.length && (
-              <p className="text-sm text-muted-foreground">
-                Nenhum assistente encontrado para “{query.trim()}”.
-              </p>
+              <p className="text-sm text-muted-foreground">Nenhum assistente encontrado para “{query.trim()}”.</p>
             )}
           </div>
         </li>
@@ -180,12 +151,9 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
         <li>
           <div className="flex flex-col gap-3 rounded-xl border border-dashed p-3">
             <div>
-              <h3 className="text-sm font-semibold">
-                Quando o atendimento automático não resolve
-              </h3>
+              <h3 className="text-sm font-semibold">Quando o atendimento automático não resolve</h3>
               <p className="text-xs text-muted-foreground">
-                Os dois caminhos possíveis quando a recepção ou um assistente
-                não consegue responder.
+                Os dois caminhos possíveis quando a recepção ou um assistente não consegue responder.
               </p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -295,31 +263,19 @@ function FlowNode({
       )}
     >
       <span className="flex w-full items-start justify-between gap-2">
-        <span
-          className={cn(
-            "flex items-center gap-2 text-sm font-semibold",
-            muted && "text-muted-foreground",
-          )}
-        >
+        <span className={cn("flex items-center gap-2 text-sm font-semibold", muted && "text-muted-foreground")}>
           {icon}
           {title}
         </span>
         {state && state !== "published" && (
-          <Badge variant={publishStateBadge[state]}>
-            {publishStateLabels[state]}
-          </Badge>
+          <Badge variant={publishStateBadge[state]}>{publishStateLabels[state]}</Badge>
         )}
       </span>
-      <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-        {subtitle}
-      </span>
+      <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{subtitle}</span>
       {footer}
       {passed && (
         <span className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-          <span
-            aria-hidden="true"
-            className="size-1.5 rounded-full bg-primary"
-          />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
           Passou aqui no último teste
         </span>
       )}
@@ -340,5 +296,4 @@ function Connector({ passed }: { passed: boolean }) {
   );
 }
 
-const normalize = (text: string) =>
-  text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

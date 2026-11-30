@@ -51,7 +51,6 @@ function NewBaseForm() {
         setBase(base.id);
         close();
       },
-      onError: () => {},
     });
   });
 

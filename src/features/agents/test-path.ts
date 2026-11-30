@@ -14,11 +14,7 @@ export function lastTestPath(messages: SimMessage[]): TestPath | null {
     if (m.role !== "assistant") continue;
     const { trace } = m.reply;
     return {
-      agentIds: new Set(
-        trace.intents
-          .filter((intent) => intent.selected)
-          .map((intent) => intent.agentId),
-      ),
+      agentIds: new Set(trace.intents.filter((intent) => intent.selected).map((intent) => intent.agentId)),
       outcome: trace.outcome,
     };
   }
@@ -32,9 +28,7 @@ const list = new Intl.ListFormat("pt-BR", {
 
 /** Explica em uma frase, sem números, o que aconteceu com a mensagem. */
 export function describeTrace(trace: TestReply["trace"]): string {
-  const names = trace.intents
-    .filter((intent) => intent.selected)
-    .map((intent) => intent.agentName);
+  const names = trace.intents.filter((intent) => intent.selected).map((intent) => intent.agentName);
   const answered =
     names.length > 1
       ? `Entendi ${names.length} assuntos. Responderam ${list.format(names)}.`
@@ -42,12 +36,9 @@ export function describeTrace(trace: TestReply["trace"]): string {
         ? `Entendi o assunto. Respondeu ${names[0]}.`
         : "";
 
-  if (trace.outcome === "asked")
-    return "Não ficou claro o assunto, então a recepção perguntou ao cliente.";
+  if (trace.outcome === "asked") return "Não ficou claro o assunto, então a recepção perguntou ao cliente.";
   if (trace.outcome === "handoff") {
-    const reason = trace.handoffReason
-      ? ` Motivo: ${trace.handoffReason}.`
-      : "";
+    const reason = trace.handoffReason ? ` Motivo: ${trace.handoffReason}.` : "";
     return `${answered ? `${answered} ` : ""}A conversa foi passada para a equipe.${reason}`;
   }
   return answered || "A recepção respondeu.";

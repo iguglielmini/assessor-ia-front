@@ -238,6 +238,39 @@ versão publicada** e devolve `[{agent_id, confidence}]`. Cada especialista filt
 suas bases e pela validade. O pedido de "falar com uma pessoa" deve ser detectado pela
 intenção, nunca por palavra solta (o simulador tem um teste para "frete para João Pessoa").
 
+## Canais
+
+`src/features/channels`, em `/canais`, para o administrador (`channels:manage`). Um cartão por
+canal, todos com a mesma estrutura (situação em uma palavra, dados e o próximo passo), e os
+eventos recentes embaixo.
+
+| Canal | Fluxo na tela |
+|---|---|
+| Telegram | passo a passo: criar o bot no @BotFather, colar e **validar** o token (getMe, não salva), **conectar** (salva cifrado e registra o webhook com `secret_token`). Conectado: dados mascarados, enviar teste (vai para a última pessoa que falou com o bot) e desconectar |
+| WhatsApp (Twilio Sandbox) | 1. Account SID, Auth Token e código do Sandbox, validados na API do Twilio. 2. URL do webhook para colar em "When a message comes in". 3. `join código` pelo celular, com link `wa.me` pronto. Uma única **verificação** confirma 2 e 3: o join chegou ao webhook com assinatura válida |
+| Chat interno | sempre ativo, sem configuração. "Abrir chat de teste" leva ao teste da tela de Agentes |
+| Eventos | atualizam a cada 10 s. Filtro "Pedem atenção". Duplicado, assinatura inválida, envio incerto e envio recusado têm uma explicação simples na própria linha |
+
+| Contrato | Uso |
+|---|---|
+| `GET /channels` | estado dos três canais, credenciais só mascaradas |
+| `POST /channels/telegram/validate` (`token`) | `{botUsername, botName}` ou 422 com mensagem |
+| `POST /channels/telegram` (`token`) | conecta e registra o webhook |
+| `POST /channels/whatsapp` (`accountSid`, `authToken`, `joinCode`) | salva as credenciais validadas |
+| `POST /channels/whatsapp/verify` | 409 `not_joined` com orientação, ou o estado conectado |
+| `POST /channels/{telegram\|whatsapp}/test`, `DELETE /channels/{telegram\|whatsapp}` | teste e desconexão |
+| `GET /channels/events?limit=20` | `{at, channel, kind, summary, result}`; `kind` em received, replied, duplicate, invalid_signature, uncertain_delivery, send_failed, connected, test_sent |
+
+**Para o backend.** Deduplicar pela chave do provedor (`update_id` no Telegram, `MessageSid` no
+Twilio) antes de enfileirar. Validar `X-Telegram-Bot-Api-Secret-Token` e `X-Twilio-Signature`
+antes de qualquer processamento e registrar a rejeição como `invalid_signature`. Envio sem
+confirmação dentro do tempo limite vira `uncertain_delivery` e não é reenviado automaticamente,
+para o cliente não receber mensagem em dobro.
+
+**Erros na tela.** Mutation que mostra o erro no próprio formulário usa `meta: { inlineError: true }`;
+sem isso o `MutationCache` mostra um aviso global. Um `onError` passado no `mutate()` não desliga
+o aviso global.
+
 ## Atualização em tempo real
 
 No MVP é polling: lista a cada 10s e conversa aberta a cada 5s (`features/conversations/constants.ts`).

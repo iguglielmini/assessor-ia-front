@@ -110,11 +110,7 @@ export type TestVersion = "draft" | "published";
 // ---------- formulários ----------
 
 export const specialistFormSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Dê um nome ao assistente.")
-    .max(40, "Use até 40 caracteres."),
+  name: z.string().trim().min(2, "Dê um nome ao assistente.").max(40, "Use até 40 caracteres."),
   intent: z
     .string()
     .trim()
@@ -122,11 +118,7 @@ export const specialistFormSchema = z.object({
     .max(300, "Use até 300 caracteres."),
   /** Uma frase por linha no formulário. */
   examples: z.string(),
-  instructions: z
-    .string()
-    .trim()
-    .min(20, "Escreva como ele deve responder.")
-    .max(4000, "Use até 4.000 caracteres."),
+  instructions: z.string().trim().min(20, "Escreva como ele deve responder.").max(4000, "Use até 4.000 caracteres."),
   baseIds: z.array(z.string()),
   canHandoff: z.boolean(),
   active: z.boolean(),

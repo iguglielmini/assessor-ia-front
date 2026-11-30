@@ -7,21 +7,15 @@ import type { TestReply, TestVersion } from "./types";
  * recepção (o roteador): tom de voz, o que fazer quando não entender e quando passar para a equipe.
  */
 export type Selection =
-  | { kind: "router" }
-  | { kind: "fallback" }
-  | { kind: "team" }
-  | { kind: "agent"; id: string }
-  | { kind: "new" };
+  { kind: "router" } | { kind: "fallback" } | { kind: "team" } | { kind: "agent"; id: string } | { kind: "new" };
 
 export type PanelTab = "config" | "test";
 
-export type NewSimMessage =
-  { role: "customer"; text: string } | { role: "assistant"; reply: TestReply };
+export type NewSimMessage = { role: "customer"; text: string } | { role: "assistant"; reply: TestReply };
 export type SimMessage = NewSimMessage & { id: number };
 
 /** O que estava pedido quando havia alterações não salvas: abrir outro bloco ou fechar o painel. */
-export type PendingAction =
-  { type: "select"; selection: Selection } | { type: "close" };
+export type PendingAction = { type: "select"; selection: Selection } | { type: "close" };
 
 /** Estado de tela dos agentes. A configuração fica no cache do TanStack Query. */
 type AgentsUiState = {
@@ -84,8 +78,7 @@ export const useAgentsUi = create<AgentsUiState>()((set, get) => ({
   confirmDiscard: () => {
     const next = get().pending;
     if (!next) return;
-    if (next.type === "close")
-      set({ pending: null, dirty: false, panelOpen: false, selection: null });
+    if (next.type === "close") set({ pending: null, dirty: false, panelOpen: false, selection: null });
     else
       set({
         pending: null,

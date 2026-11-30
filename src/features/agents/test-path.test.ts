@@ -24,29 +24,19 @@ describe("describeTrace", () => {
   it("explica dois assuntos sem números", () => {
     const text = describeTrace(
       trace({
-        intents: [
-          intent("a", "Vendas", true),
-          intent("b", "Trocas", true),
-          intent("c", "Entregas", false),
-        ],
+        intents: [intent("a", "Vendas", true), intent("b", "Trocas", true), intent("c", "Entregas", false)],
       }),
     );
     expect(text).toBe("Entendi 2 assuntos. Responderam Vendas e Trocas.");
   });
 
   it("explica quando perguntou ao cliente", () => {
-    expect(describeTrace(trace({ outcome: "asked" }))).toMatch(
-      /perguntou ao cliente/,
-    );
+    expect(describeTrace(trace({ outcome: "asked" }))).toMatch(/perguntou ao cliente/);
   });
 
   it("inclui o motivo quando passou para a equipe", () => {
-    const text = describeTrace(
-      trace({ outcome: "handoff", handoffReason: "Cliente pediu uma pessoa" }),
-    );
-    expect(text).toBe(
-      "A conversa foi passada para a equipe. Motivo: Cliente pediu uma pessoa.",
-    );
+    const text = describeTrace(trace({ outcome: "handoff", handoffReason: "Cliente pediu uma pessoa" }));
+    expect(text).toBe("A conversa foi passada para a equipe. Motivo: Cliente pediu uma pessoa.");
   });
 });
 
@@ -69,10 +59,7 @@ describe("lastTestPath", () => {
         reply: {
           parts: [],
           trace: trace({
-            intents: [
-              intent("b", "Trocas", true),
-              intent("a", "Vendas", false),
-            ],
+            intents: [intent("b", "Trocas", true), intent("a", "Vendas", false)],
           }),
         },
       },

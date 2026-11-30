@@ -28,12 +28,8 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
   const publish = usePublish();
 
   const pending = [
-    ...(config.router.state !== "published"
-      ? [{ name: "Recepção", state: config.router.state }]
-      : []),
-    ...config.specialists
-      .filter((s) => s.state !== "published")
-      .map((s) => ({ name: s.name, state: s.state })),
+    ...(config.router.state !== "published" ? [{ name: "Recepção", state: config.router.state }] : []),
+    ...config.specialists.filter((s) => s.state !== "published").map((s) => ({ name: s.name, state: s.state })),
   ];
 
   return (
@@ -49,19 +45,15 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
         {pending.length ? (
           <span className="flex-1">
             <strong className="font-semibold">
-              {pending.length}{" "}
-              {pending.length === 1 ? "bloco em edição" : "blocos em edição"}.
+              {pending.length} {pending.length === 1 ? "bloco em edição" : "blocos em edição"}.
             </strong>{" "}
-            Os clientes continuam sendo atendidos como antes até você colocar as
-            mudanças no ar.
+            Os clientes continuam sendo atendidos como antes até você colocar as mudanças no ar.
           </span>
         ) : (
           <span className="flex flex-1 items-center gap-2">
             <CircleCheck aria-hidden="true" className="size-4 text-success" />
             Tudo no ar
-            {config.publishedAt &&
-              ` (atualizado ${formatRelative(config.publishedAt)} por ${config.publishedBy})`}
-            .
+            {config.publishedAt && ` (atualizado ${formatRelative(config.publishedAt)} por ${config.publishedBy})`}.
           </span>
         )}
         <Button onClick={() => setOpen(true)} disabled={!pending.length}>
@@ -75,20 +67,14 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
           <DialogHeader>
             <DialogTitle>Colocar as mudanças no ar?</DialogTitle>
             <DialogDescription>
-              Os clientes passam a ser atendidos com estas mudanças assim que
-              você confirmar.
+              Os clientes passam a ser atendidos com estas mudanças assim que você confirmar.
             </DialogDescription>
           </DialogHeader>
           <ul className="flex flex-col divide-y rounded-lg border">
             {pending.map((p) => (
-              <li
-                key={p.name}
-                className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
-              >
+              <li key={p.name} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
                 {p.name}
-                <Badge variant={publishStateBadge[p.state]}>
-                  {publishStateLabels[p.state]}
-                </Badge>
+                <Badge variant={publishStateBadge[p.state]}>{publishStateLabels[p.state]}</Badge>
               </li>
             ))}
           </ul>
@@ -98,10 +84,7 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
             </p>
           )}
           {publish.error && (
-            <p
-              role="alert"
-              className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
-            >
+            <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
               {errorMessage(publish.error)}
             </p>
           )}
@@ -114,7 +97,6 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
               onClick={() =>
                 publish.mutate(undefined, {
                   onSuccess: () => setOpen(false),
-                  onError: () => {},
                 })
               }
             >

@@ -3,6 +3,15 @@ import { toast } from "sonner";
 
 import { ApiError, errorMessage } from "@/lib/api/errors";
 
+declare module "@tanstack/react-query" {
+  interface Register {
+    mutationMeta: {
+      /** O erro aparece no próprio formulário, então o aviso global não é mostrado. */
+      inlineError?: boolean;
+    };
+  }
+}
+
 export function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -17,9 +26,10 @@ export function makeQueryClient() {
       },
     },
     // Toda mutation que falhar mostra um aviso, a menos que trate o erro por conta própria.
+    // Um onError passado no mutate() não aparece aqui: para erro mostrado na tela, use meta.inlineError.
     mutationCache: new MutationCache({
       onError: (error, _vars, _ctx, mutation) => {
-        if (mutation.options.onError) return;
+        if (mutation.options.onError || mutation.meta?.inlineError) return;
         toast.error(errorMessage(error));
       },
     }),

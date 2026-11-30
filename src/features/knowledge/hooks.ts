@@ -17,7 +17,10 @@ export const knowledgeKeys = {
 const POLL_WHILE_PROCESSING_MS = 2_000;
 
 export function useBases() {
-  return useQuery({ queryKey: knowledgeKeys.bases(), queryFn: knowledgeApi.bases });
+  return useQuery({
+    queryKey: knowledgeKeys.bases(),
+    queryFn: knowledgeApi.bases,
+  });
 }
 
 export function useDocuments(baseId: string) {
@@ -38,6 +41,7 @@ function useInvalidateKnowledge() {
 export function useCreateBase() {
   const invalidate = useInvalidateKnowledge();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (input: NewBaseInput) => knowledgeApi.createBase(input),
     onSuccess: (base) => {
       void invalidate();
@@ -49,6 +53,7 @@ export function useCreateBase() {
 export function useUpload() {
   const invalidate = useInvalidateKnowledge();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: knowledgeApi.upload,
     onSuccess: (doc) => {
       void invalidate();
@@ -60,6 +65,7 @@ export function useUpload() {
 export function useCreateText() {
   const invalidate = useInvalidateKnowledge();
   return useMutation({
+    meta: { inlineError: true },
     mutationFn: (input: TextDocumentInput & ValidityPayload) => knowledgeApi.createText(input),
     onSuccess: (doc) => {
       void invalidate();

@@ -30,15 +30,10 @@ export function BasesMultiSelect({
 }) {
   const { data: bases = [] } = useBases();
   const selected = bases.filter((b) => value.includes(b.id));
-  const toggle = (baseId: string, on: boolean) =>
-    onChange(on ? [...value, baseId] : value.filter((v) => v !== baseId));
+  const toggle = (baseId: string, on: boolean) => onChange(on ? [...value, baseId] : value.filter((v) => v !== baseId));
 
   return (
-    <div
-      role="group"
-      aria-labelledby={labelledBy}
-      className="flex flex-col gap-2"
-    >
+    <div role="group" aria-labelledby={labelledBy} className="flex flex-col gap-2">
       <div className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card p-1.5 pl-2">
         {selected.map((b) => (
           <span
@@ -56,20 +51,11 @@ export function BasesMultiSelect({
             </button>
           </span>
         ))}
-        {!selected.length && (
-          <span className="px-1 text-sm text-muted-foreground">
-            Nenhuma base selecionada
-          </span>
-        )}
+        {!selected.length && <span className="px-1 text-sm text-muted-foreground">Nenhuma base selecionada</span>}
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="ml-auto"
-            >
+            <Button type="button" variant="secondary" size="sm" className="ml-auto">
               Escolher
               <ChevronDown aria-hidden="true" />
             </Button>
@@ -87,9 +73,7 @@ export function BasesMultiSelect({
               >
                 <span className="flex flex-col">
                   <span className="flex items-center gap-1.5 font-medium">
-                    {b.internal && (
-                      <Lock aria-hidden="true" className="size-3.5" />
-                    )}
+                    {b.internal && <Lock aria-hidden="true" className="size-3.5" />}
                     {b.name}
                   </span>
                   <span className="text-xs text-muted-foreground">

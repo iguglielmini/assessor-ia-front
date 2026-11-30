@@ -74,7 +74,6 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
     if (agent) {
       save.mutate(draft, {
         onSuccess: () => form.reset(values),
-        onError: () => {},
       });
     } else {
       create.mutate(draft, {
@@ -82,15 +81,12 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
           form.reset(values);
           select({ kind: "agent", id: created.id });
         },
-        onError: () => {},
       });
     }
   });
 
   const baseIds = useWatch({ control: form.control, name: "baseIds" });
-  const examplesCount = textToExamples(
-    useWatch({ control: form.control, name: "examples" }),
-  ).length;
+  const examplesCount = textToExamples(useWatch({ control: form.control, name: "examples" })).length;
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
@@ -103,42 +99,29 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="flex flex-col gap-2">
           <Label htmlFor="agent-name">Nome</Label>
-          <Input
-            id="agent-name"
-            placeholder="Entregas"
-            aria-invalid={!!errors.name}
-            {...form.register("name")}
-          />
-          {errors.name && (
-            <p className="text-xs text-danger">{errors.name.message}</p>
-          )}
+          <Input id="agent-name" placeholder="Entregas" aria-invalid={!!errors.name} {...form.register("name")} />
+          {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
         </div>
         <Controller
           control={form.control}
           name="active"
           render={({ field }) => (
             <Label className="min-h-11 cursor-pointer font-normal">
-              <Checkbox
-                checked={field.value}
-                onCheckedChange={(v) => field.onChange(v === true)}
-              />
+              <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
               Atendendo
             </Label>
           )}
         />
       </div>
 
-      <section
-        aria-labelledby="intent-title"
-        className="flex flex-col gap-4 rounded-lg bg-secondary/50 p-4"
-      >
+      <section aria-labelledby="intent-title" className="flex flex-col gap-4 rounded-lg bg-secondary/50 p-4">
         <div>
           <h3 id="intent-title" className="text-sm font-semibold">
             Sobre o que ele atende
           </h3>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            É o que a recepção lê para decidir se chama este assistente. Seja
-            específico e evite repetir o assunto de outro assistente.
+            É o que a recepção lê para decidir se chama este assistente. Seja específico e evite repetir o assunto de
+            outro assistente.
           </p>
         </div>
         <div className="flex flex-col gap-2">
@@ -150,25 +133,19 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
             aria-invalid={!!errors.intent}
             {...form.register("intent")}
           />
-          {errors.intent && (
-            <p className="text-xs text-danger">{errors.intent.message}</p>
-          )}
+          {errors.intent && <p className="text-xs text-danger">{errors.intent.message}</p>}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="agent-examples">
-            Como os clientes costumam perguntar
-          </Label>
+          <Label htmlFor="agent-examples">Como os clientes costumam perguntar</Label>
           <Textarea
             id="agent-examples"
             rows={4}
-            placeholder={
-              "Quanto tempo demora para chegar?\nQual o frete para João Pessoa?"
-            }
+            placeholder={"Quanto tempo demora para chegar?\nQual o frete para João Pessoa?"}
             {...form.register("examples")}
           />
           <p className="text-xs text-muted-foreground">
-            Uma pergunta por linha ({examplesCount} de até 20), do jeito que o
-            cliente escreveria. Ajuda a recepção a acertar.
+            Uma pergunta por linha ({examplesCount} de até 20), do jeito que o cliente escreveria. Ajuda a recepção a
+            acertar.
           </p>
         </div>
       </section>
@@ -181,18 +158,13 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
           control={form.control}
           name="baseIds"
           render={({ field }) => (
-            <BasesMultiSelect
-              labelledBy="agent-bases-label"
-              value={field.value}
-              onChange={field.onChange}
-            />
+            <BasesMultiSelect labelledBy="agent-bases-label" value={field.value} onChange={field.onChange} />
           )}
         />
         {!baseIds.length && (
           <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2.5 text-xs leading-relaxed text-warning">
             <CircleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
-            Este assistente ainda não tem o que consultar. Ele vai passar todas
-            as perguntas dele para a equipe.
+            Este assistente ainda não tem o que consultar. Ele vai passar todas as perguntas dele para a equipe.
           </p>
         )}
       </div>
@@ -206,12 +178,8 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
           aria-invalid={!!errors.instructions}
           {...form.register("instructions")}
         />
-        <p className="text-xs text-muted-foreground">
-          O tom de voz geral vem da recepção e vale para todos.
-        </p>
-        {errors.instructions && (
-          <p className="text-xs text-danger">{errors.instructions.message}</p>
-        )}
+        <p className="text-xs text-muted-foreground">O tom de voz geral vem da recepção e vale para todos.</p>
+        {errors.instructions && <p className="text-xs text-danger">{errors.instructions.message}</p>}
       </div>
 
       <Controller
@@ -219,54 +187,30 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
         name="canHandoff"
         render={({ field }) => (
           <Label className="cursor-pointer items-start font-normal leading-relaxed">
-            <Checkbox
-              checked={field.value}
-              onCheckedChange={(v) => field.onChange(v === true)}
-              className="mt-0.5"
-            />
+            <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} className="mt-0.5" />
             <span>
-              <span className="font-semibold">Pode passar para a equipe.</span>{" "}
-              Segue as regras do bloco Precisa de uma pessoa quando não souber
-              responder.
+              <span className="font-semibold">Pode passar para a equipe.</span> Segue as regras do bloco Precisa de uma
+              pessoa quando não souber responder.
             </span>
           </Label>
         )}
       />
 
       {mutation.error && (
-        <p
-          role="alert"
-          className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
-        >
+        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {errorMessage(mutation.error)}
         </p>
       )}
 
       <footer className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
-        {isDirty && (
-          <span className="mr-auto text-sm text-warning">
-            Alterações não salvas
-          </span>
-        )}
+        {isDirty && <span className="mr-auto text-sm text-warning">Alterações não salvas</span>}
         {agent && (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={!isDirty}
-            onClick={() => form.reset(defaults)}
-          >
+          <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset(defaults)}>
             Descartar
           </Button>
         )}
-        <Button
-          type="submit"
-          disabled={(agent && !isDirty) || mutation.isPending}
-        >
-          {mutation.isPending
-            ? "Salvando…"
-            : agent
-              ? "Salvar"
-              : "Criar assistente"}
+        <Button type="submit" disabled={(agent && !isDirty) || mutation.isPending}>
+          {mutation.isPending ? "Salvando…" : agent ? "Salvar" : "Criar assistente"}
         </Button>
       </footer>
     </form>

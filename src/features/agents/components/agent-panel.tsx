@@ -45,9 +45,7 @@ export function AgentPanel({ config }: { config: AgentsConfig }) {
     if (!el || window.matchMedia("(min-width: 80rem)").matches) return;
     const top = el.getBoundingClientRect().top;
     if (top < 0 || top > window.innerHeight * 0.6) {
-      const reduce = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       el.scrollIntoView({
         behavior: reduce ? "auto" : "smooth",
         block: "start",
@@ -55,10 +53,7 @@ export function AgentPanel({ config }: { config: AgentsConfig }) {
     }
   }, [selection, tab]);
 
-  const agent =
-    selection?.kind === "agent"
-      ? config.specialists.find((s) => s.id === selection.id)
-      : undefined;
+  const agent = selection?.kind === "agent" ? config.specialists.find((s) => s.id === selection.id) : undefined;
   const { title, state } = !selection
     ? { title: "Testar uma mensagem", state: undefined }
     : selection.kind === "router"
@@ -80,8 +75,7 @@ export function AgentPanel({ config }: { config: AgentsConfig }) {
       aria-labelledby="panel-title"
       onKeyDown={(e) => {
         // Ignora o Esc de menus e selects (ficam num portal, fora do painel no DOM).
-        if (e.key === "Escape" && ref.current?.contains(e.target as Node))
-          requestClose();
+        if (e.key === "Escape" && ref.current?.contains(e.target as Node)) requestClose();
       }}
       className="flex scroll-mt-4 flex-col gap-4 rounded-xl border bg-card p-4 duration-200 animate-in fade-in slide-in-from-right-4 sm:p-5 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto"
     >
@@ -95,26 +89,15 @@ export function AgentPanel({ config }: { config: AgentsConfig }) {
           {title}
         </h2>
         {state && state !== "published" && (
-          <Badge variant={publishStateBadge[state]}>
-            {publishStateLabels[state]}
-          </Badge>
+          <Badge variant={publishStateBadge[state]}>{publishStateLabels[state]}</Badge>
         )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Fechar painel"
-          onClick={requestClose}
-        >
+        <Button variant="ghost" size="icon-sm" aria-label="Fechar painel" onClick={requestClose}>
           <X />
         </Button>
       </header>
 
       {selection && (
-        <div
-          role="tablist"
-          aria-label="O que fazer com este bloco"
-          className="relative flex border-b"
-        >
+        <div role="tablist" aria-label="O que fazer com este bloco" className="relative flex border-b">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -134,9 +117,7 @@ export function AgentPanel({ config }: { config: AgentsConfig }) {
               }}
               className={cn(
                 "min-h-10 w-28 cursor-pointer text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-                current === t.id
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                current === t.id ? "text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}
@@ -156,38 +137,18 @@ export function AgentPanel({ config }: { config: AgentsConfig }) {
       <div className="grid">
         <TabPanel id="config" active={current === "config"}>
           {/* key: trocar de bloco monta um editor novo, com os valores daquele bloco. */}
-          {selection?.kind === "router" && (
-            <RouterEditor
-              key="reception"
-              section="reception"
-              router={config.router}
-            />
-          )}
-          {selection?.kind === "fallback" && (
-            <RouterEditor
-              key="fallback"
-              section="fallback"
-              router={config.router}
-            />
-          )}
-          {selection?.kind === "team" && (
-            <RouterEditor key="team" section="team" router={config.router} />
-          )}
+          {selection?.kind === "router" && <RouterEditor key="reception" section="reception" router={config.router} />}
+          {selection?.kind === "fallback" && <RouterEditor key="fallback" section="fallback" router={config.router} />}
+          {selection?.kind === "team" && <RouterEditor key="team" section="team" router={config.router} />}
           {selection?.kind === "new" && <SpecialistEditor key="new" />}
-          {selection?.kind === "agent" && agent && (
-            <SpecialistEditor key={agent.id} agent={agent} />
-          )}
+          {selection?.kind === "agent" && agent && <SpecialistEditor key={agent.id} agent={agent} />}
         </TabPanel>
 
         <TabPanel id="test" active={current === "test"}>
           <p className="mb-3 text-xs text-muted-foreground">
-            O teste passa pela recepção e por todos os assistentes, como uma
-            conversa de verdade.
+            O teste passa pela recepção e por todos os assistentes, como uma conversa de verdade.
           </p>
-          <Simulator
-            threshold={config.router.confidenceThreshold}
-            hasPublished={config.publishedVersion > 0}
-          />
+          <Simulator threshold={config.router.confidenceThreshold} hasPublished={config.publishedVersion > 0} />
         </TabPanel>
       </div>
     </section>
@@ -195,15 +156,7 @@ export function AgentPanel({ config }: { config: AgentsConfig }) {
 }
 
 /** Aba empilhada na mesma célula do grid. A inativa fica invisível e fora do teclado (inert). */
-function TabPanel({
-  id,
-  active,
-  children,
-}: {
-  id: PanelTab;
-  active: boolean;
-  children: React.ReactNode;
-}) {
+function TabPanel({ id, active, children }: { id: PanelTab; active: boolean; children: React.ReactNode }) {
   return (
     <div
       id={`panel-${id}`}

@@ -103,7 +103,7 @@ function InlineNewBase({
     const parsed = newBaseInputSchema.safeParse({ name, internal });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Nome inválido.");
     setError(null);
-    create.mutate(parsed.data, { onSuccess: (base) => onCreated(base.id), onError: () => {} });
+    create.mutate(parsed.data, { onSuccess: (base) => onCreated(base.id) });
   }
 
   return (
