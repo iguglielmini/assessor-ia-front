@@ -8,6 +8,7 @@ import { useAgentsUi } from "@/features/agents/store";
 import { useConversationsUi } from "@/features/conversations/store";
 import { useKnowledgeUi } from "@/features/knowledge/store";
 import { useTeamUi } from "@/features/team/store";
+import { useAiUi } from "@/features/ai/store";
 import { can, type Permission, type Role } from "@/lib/permissions";
 
 import { authApi } from "./api";
@@ -39,9 +40,9 @@ export function useSetPassword() {
   });
 }
 
-/** Primeira tela depois do login: quem acompanha a operação abre no painel, o funcionário na caixa. */
+/** Primeira tela depois do login: quem acompanha a operação abre no painel, o funcionário nas conversas. */
 export function homeFor(role: Role) {
-  return can(role, "reports:view") ? routes.overview : routes.conversations;
+  return can(role, "conversations:view_all") && can(role, "reports:view") ? routes.overview : routes.conversations;
 }
 
 export function useLogin() {
@@ -69,6 +70,7 @@ export function useLogout() {
       useKnowledgeUi.getState().reset();
       useAgentsUi.getState().reset();
       useTeamUi.getState().reset();
+      useAiUi.getState().reset();
       router.replace(routes.login);
     },
   });

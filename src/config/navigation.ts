@@ -1,4 +1,4 @@
-import { BookOpen, Bot, LayoutDashboard, MessageSquare, Plug, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, LayoutDashboard, MessageSquare, Plug, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 import type { Permission } from "@/lib/permissions";
 
@@ -16,8 +16,9 @@ export type NavItem = {
 export const companyNav: NavItem[] = [
   { href: routes.overview, label: "Painel", icon: LayoutDashboard, permission: "reports:view" },
   { href: routes.conversations, label: "Conversas", icon: MessageSquare, permission: "conversations:handle" },
-  { href: routes.knowledge, label: "Conhecimento", icon: BookOpen, permission: "knowledge:manage" },
+  { href: routes.knowledge, label: "Conhecimento", icon: BookOpen, permission: "knowledge:view" },
   { href: routes.agents, label: "Agentes", icon: Bot, permission: "agents:manage" },
   { href: routes.channels, label: "Canais", icon: Plug, permission: "channels:manage" },
   { href: routes.team, label: "Equipe", icon: Users, permission: "team:manage" },
+  { href: routes.ai, label: "Inteligência artificial", icon: Sparkles, permission: "usage:view" },
 ];

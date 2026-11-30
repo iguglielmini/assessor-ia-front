@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "@jest/globals";
 
 import { twilioCredentialsSchema } from "@/features/channels/types";
 
-import { ApiError } from "../errors";
+import { ApiError } from "@/lib/api/errors";
 import {
   connectTelegram,
   disconnect,
@@ -13,7 +13,7 @@ import {
   sendTest,
   validateTelegram,
   verifyWhatsapp,
-} from "./channels";
+} from "@/lib/api/mock/channels";
 
 const TOKEN = "123456789:AAH3kAbCdEfGhIjKlMnOpQrStUvWxYz0123";
 

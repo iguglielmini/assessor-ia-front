@@ -7,7 +7,8 @@ import { useForm } from "react-hook-form";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { isoToZonedInput, zonedInputToIso } from "@/lib/datetime";
+import { usePermission } from "@/features/auth/hooks";
+import { formatZoned, isoToZonedInput, zonedInputToIso } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 
 import { fileTypeLabels, stageKeys, stageLabel, statusBadge, statusHelp, statusLabels } from "../constants";
@@ -37,6 +38,7 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
   const updateValidity = useUpdateValidity(doc.id);
   const setActive = useSetActive(doc.id);
   const reprocess = useReprocess(doc.id);
+  const canManage = usePermission("knowledge:manage");
 
   const defaults = {
     validFrom: isoToZonedInput(doc.validFrom, timeZone),
@@ -89,56 +91,64 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {doc.errorMessage}
           </span>
-          <Button
-            size="sm"
-            variant="outline"
-            className="self-start"
-            onClick={() => reprocess.mutate()}
-            disabled={reprocess.isPending}
-          >
-            Reprocessar
-          </Button>
+          {canManage && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="self-start"
+              onClick={() => reprocess.mutate()}
+              disabled={reprocess.isPending}
+            >
+              Reprocessar
+            </Button>
+          )}
         </div>
       )}
 
       <Steps doc={doc} />
 
-      <form onSubmit={onSave} noValidate className="flex flex-col gap-3 border-t pt-5">
-        <ValidityFields
-          register={form.register}
-          errors={form.formState.errors}
-          timeZoneLabel={timeZoneLabel(timeZone)}
-          idPrefix="doc"
-        />
-        <Button
-          type="submit"
-          variant="outline"
-          className="self-start"
-          disabled={!form.formState.isDirty || updateValidity.isPending}
-        >
-          {updateValidity.isPending ? "Salvando…" : "Salvar validade"}
-        </Button>
-      </form>
+      {canManage ? (
+        <>
+          <form onSubmit={onSave} noValidate className="flex flex-col gap-3 border-t pt-5">
+            <ValidityFields
+              register={form.register}
+              errors={form.formState.errors}
+              timeZoneLabel={timeZoneLabel(timeZone)}
+              idPrefix="doc"
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              className="self-start"
+              disabled={!form.formState.isDirty || updateValidity.isPending}
+            >
+              {updateValidity.isPending ? "Salvando…" : "Salvar validade"}
+            </Button>
+          </form>
 
-      <div className="flex flex-col gap-2 border-t pt-5">
-        {doc.status === "inactive" ? (
-          <Button variant="outline" onClick={() => setActive.mutate(true)} disabled={setActive.isPending}>
-            Reativar documento
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            className="border-red-300 text-danger hover:bg-danger-soft hover:text-danger"
-            onClick={() => setActive.mutate(false)}
-            disabled={setActive.isPending || doc.status === "processing"}
-          >
-            Desativar documento
-          </Button>
-        )}
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Desativar tira o documento das respostas na hora e mantém o histórico. Dá para reativar depois.
-        </p>
-      </div>
+          <div className="flex flex-col gap-2 border-t pt-5">
+            {doc.status === "inactive" ? (
+              <Button variant="outline" onClick={() => setActive.mutate(true)} disabled={setActive.isPending}>
+                Reativar documento
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                className="border-red-300 text-danger hover:bg-danger-soft hover:text-danger"
+                onClick={() => setActive.mutate(false)}
+                disabled={setActive.isPending || doc.status === "processing"}
+              >
+                Desativar documento
+              </Button>
+            )}
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Desativar tira o documento das respostas na hora e mantém o histórico. Dá para reativar depois.
+            </p>
+          </div>
+        </>
+      ) : (
+        <ReadOnlyValidity doc={doc} timeZone={timeZone} />
+      )}
     </aside>
   );
 }
@@ -197,5 +207,22 @@ function Steps({ doc }: { doc: KnowledgeDocument }) {
         })}
       </ol>
     </section>
+  );
+}
+
+/** Validade para quem só consulta. */
+function ReadOnlyValidity({ doc, timeZone }: { doc: KnowledgeDocument; timeZone: string }) {
+  return (
+    <dl className="flex flex-col gap-2 border-t pt-5 text-sm">
+      <div className="flex justify-between gap-3">
+        <dt className="text-muted-foreground">Vale a partir de</dt>
+        <dd>{doc.validFrom ? formatZoned(doc.validFrom, timeZone) : "Já está valendo"}</dd>
+      </div>
+      <div className="flex justify-between gap-3">
+        <dt className="text-muted-foreground">Vale até</dt>
+        <dd>{doc.validUntil ? formatZoned(doc.validUntil, timeZone) : "Sem data para acabar"}</dd>
+      </div>
+      <p className="text-xs text-muted-foreground">Para mudar este documento, fale com um gerente.</p>
+    </dl>
   );
 }

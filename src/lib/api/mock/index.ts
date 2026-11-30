@@ -6,6 +6,8 @@
 import { handoffReasonLabels } from "@/features/conversations/constants";
 import type { ConversationDetail, HandoffInput, Message } from "@/features/conversations/types";
 
+import { can } from "@/lib/permissions";
+
 import { ApiError } from "../errors";
 import { activeAssignees, mockUsers, nextId, seedConversations } from "./db";
 import { createMember, listMembers, resetMemberPassword, setOwnPassword, updateMember } from "./team";
@@ -29,6 +31,7 @@ import {
   validateTelegram,
   verifyWhatsapp,
 } from "./channels";
+import { getAiConfig, getUsage, removeKey, saveBudget, saveKey, saveStage } from "./ai";
 import { mockLive, mockOverview } from "./reports";
 import type { Period } from "@/features/reports/types";
 
@@ -103,23 +106,23 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
   // ---------- painel ----------
   if (route === "GET /reports/overview") {
     const user = currentUser();
-    if (user.role === "agent") throw new ApiError(403, { code: "forbidden" });
+    if (!can(user.role, "reports:view")) throw new ApiError(403, { code: "forbidden" });
     return mockOverview((query?.period as Period) ?? "7d");
   }
   if (route === "GET /reports/live") {
     const user = currentUser();
-    if (user.role === "agent") throw new ApiError(403, { code: "forbidden" });
+    if (!can(user.role, "reports:view")) throw new ApiError(403, { code: "forbidden" });
     return mockLive(db.conversations);
   }
 
   // ---------- agentes ----------
   if (path.startsWith("/agents")) {
     const user = currentUser();
-    // Simulador: todos que testam agentes. Configuração: só o administrador.
+    // Simulador: todos que testam agentes. Configuração: administrador e gerente.
     if (route === "POST /agents/test") {
       return runTest(body as Parameters<typeof runTest>[0]);
     }
-    if (user.role !== "admin") throw new ApiError(403, { code: "forbidden" });
+    if (!can(user.role, "agents:manage")) throw new ApiError(403, { code: "forbidden" });
     if (route === "GET /agents") return getConfig();
     if (route === "PUT /agents/router") return saveRouter(body as Parameters<typeof saveRouter>[0]);
     if (route === "POST /agents/specialists") return createSpecialist(body as Parameters<typeof createSpecialist>[0]);
@@ -131,8 +134,10 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
   // ---------- conhecimento ----------
   if (path.startsWith("/knowledge-bases") || path.startsWith("/documents")) {
     const user = currentUser();
-    // Mesma regra do backend: conhecimento é para administrador e gerente.
-    if (user.role === "agent") throw new ApiError(403, { code: "forbidden" });
+    // Mesma regra do backend: todos consultam, só administrador e gerente alteram.
+    if (!can(user.role, method === "GET" ? "knowledge:view" : "knowledge:manage")) {
+      throw new ApiError(403, { code: "forbidden" });
+    }
 
     if (route === "GET /knowledge-bases") return listBases();
     if (route === "POST /knowledge-bases") return createBase(body as Parameters<typeof createBase>[0]);
@@ -152,7 +157,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
   if (path.startsWith("/channels")) {
     const user = currentUser();
     // Mesma regra do backend: canais são do administrador.
-    if (user.role !== "admin") throw new ApiError(403, { code: "forbidden" });
+    if (!can(user.role, "channels:manage")) throw new ApiError(403, { code: "forbidden" });
     if (route === "GET /channels") return getChannels();
     if (route === "GET /channels/events") return listEvents(Number(query?.limit ?? 20));
     if (route === "POST /channels/telegram/validate") return validateTelegram(body as { token: string });
@@ -164,15 +169,29 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     if (ch && method === "DELETE" && !ch[2]) return disconnect(ch[1] as "telegram" | "whatsapp");
   }
 
+  // ---------- inteligência artificial (só administrador) ----------
+  if (path.startsWith("/ai/")) {
+    const user = currentUser();
+    if (!can(user.role, "usage:view")) throw new ApiError(403, { code: "forbidden" });
+    if (route === "GET /ai/config") return getAiConfig();
+    if (route === "GET /ai/usage") return getUsage((query?.period as Parameters<typeof getUsage>[0]) ?? "month");
+    if (route === "PUT /ai/budget") return saveBudget(body as Parameters<typeof saveBudget>[0]);
+    const prov = path.match(/^\/ai\/providers\/(openai|gemini|anthropic)$/);
+    if (prov && method === "PUT") return saveKey(prov[1] as "openai", body as { key: string });
+    if (prov && method === "DELETE") return removeKey(prov[1] as "openai");
+    const stage = path.match(/^\/ai\/stages\/(router|specialists|embeddings|ocr)$/);
+    if (stage && method === "PUT") return saveStage(stage[1] as "router", body as Parameters<typeof saveStage>[1]);
+  }
+
   // ---------- equipe ----------
   if (path.startsWith("/team/members")) {
     const user = currentUser();
-    if (user.role !== "admin") throw new ApiError(403, { code: "forbidden" });
+    if (!can(user.role, "team:manage")) throw new ApiError(403, { code: "forbidden" });
     if (route === "GET /team/members") return listMembers();
-    if (route === "POST /team/members") return createMember(body as Parameters<typeof createMember>[0]);
+    if (route === "POST /team/members") return createMember(body as Parameters<typeof createMember>[0], user);
     const m = path.match(/^\/team\/members\/([^/]+)(\/reset-password)?$/);
     if (m && method === "PATCH" && !m[2]) {
-      const member = updateMember(m[1], body as Parameters<typeof updateMember>[1], user.id);
+      const member = updateMember(m[1], body as Parameters<typeof updateMember>[1], user);
       // Quem perde o acesso devolve as conversas para a fila.
       if (member.status === "disabled") {
         for (const c of db.conversations) {
@@ -186,7 +205,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
       return member;
     }
     if (m && method === "POST" && m[2]) {
-      return resetMemberPassword(m[1], (body as { temporaryPassword: string }).temporaryPassword, user.id);
+      return resetMemberPassword(m[1], (body as { temporaryPassword: string }).temporaryPassword, user);
     }
   }
   if (route === "GET /team/assignees") {

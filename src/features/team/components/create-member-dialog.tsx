@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { usePermission } from "@/features/auth/hooks";
 import { generateTemporaryPassword } from "@/features/auth/password";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 
@@ -42,6 +43,7 @@ export function CreateMemberDialog() {
 
 function CreateMemberForm({ onClose }: { onClose: () => void }) {
   const create = useCreateMember();
+  const canManageAdmins = usePermission("team:manage_admins");
   const form = useForm<NewMemberInput, unknown, NewMember>({
     resolver: zodResolver(newMemberSchema),
     defaultValues: { name: "", email: "", role: "agent", temporaryPassword: generateTemporaryPassword() },
@@ -127,6 +129,7 @@ function CreateMemberForm({ onClose }: { onClose: () => void }) {
               value={field.value}
               onChange={field.onChange}
               invalid={!!errors.role}
+              disabledRoles={canManageAdmins ? [] : ["admin"]}
             />
           )}
         />

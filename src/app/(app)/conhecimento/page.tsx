@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Conhecimento" };
 
 export default function KnowledgePage() {
   return (
-    <RequirePermission permission="knowledge:manage">
+    <RequirePermission permission="knowledge:view">
       <PageHeader
         title="Conhecimento"
         description="Explicações e regras que os agentes consultam para responder. Só o que estiver pronto e dentro da validade é usado."

@@ -16,9 +16,15 @@ export const roleLabels: Record<Role, string> = {
 
 export type Permission =
   | "team:manage"
+  /** Cadastrar, promover ou alterar administradores. */
+  | "team:manage_admins"
   | "channels:manage"
+  /** Custo e consumo de IA por provedor e modelo (tela futura). */
+  | "usage:view"
   | "agents:manage"
   | "agents:test"
+  /** Consultar os documentos, sem mudar nada. */
+  | "knowledge:view"
   | "knowledge:manage"
   | "reports:view"
   | "conversations:view_all"
@@ -26,22 +32,36 @@ export type Permission =
   | "conversations:handle";
 
 const matrix: Record<Role, readonly Permission[]> = {
-  // Administrador da empresa: acesso total ao painel dela.
+  // Administrador: acesso total, inclusive canais, custo de IA e outros administradores.
   admin: [
     "team:manage",
+    "team:manage_admins",
     "channels:manage",
+    "usage:view",
     "agents:manage",
     "agents:test",
+    "knowledge:view",
     "knowledge:manage",
     "reports:view",
     "conversations:view_all",
     "conversations:assign",
     "conversations:handle",
   ],
-  // Gerente: supervisiona o atendimento e mantém o conteúdo, sem mexer na configuração.
-  manager: ["agents:test", "knowledge:manage", "reports:view", "conversations:view_all", "conversations:assign", "conversations:handle"],
-  // Funcionário: atende a fila e as conversas que assumiu.
-  agent: ["agents:test", "conversations:handle"],
+  // Gerente: Painel, Conversas, Conhecimento, Agentes e Equipe (sem mexer em administradores).
+  // Não vê Canais nem custo de IA.
+  manager: [
+    "team:manage",
+    "agents:manage",
+    "agents:test",
+    "knowledge:view",
+    "knowledge:manage",
+    "reports:view",
+    "conversations:view_all",
+    "conversations:assign",
+    "conversations:handle",
+  ],
+  // Funcionário: Painel, Conversas (fila e as que assumiu) e Conhecimento só para consulta.
+  agent: ["agents:test", "knowledge:view", "reports:view", "conversations:handle"],
 };
 
 export function can(role: Role | null | undefined, permission: Permission) {

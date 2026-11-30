@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@jest/globals";
 
-import { formatZoned, isoToZonedInput, zonedInputToIso } from "./datetime";
+import { formatZoned, isoToZonedInput, zonedInputToIso } from "@/lib/datetime";
 
 describe("datas no fuso da empresa", () => {
   it("meia-noite em São Paulo é 03:00 UTC", () => {

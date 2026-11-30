@@ -16,7 +16,10 @@ const daysAgo = (days: number) => minutesAgo(days * 24 * 60);
 const user = (u: Omit<MockUser, "company">): MockUser => ({ ...u, company: mockCompany });
 
 export const mockUsers: MockUser[] = [
-  user({ id: "u_marina", name: "Marina Souza", email: "marina@auroracalcados.com.br", password: "demo", role: "admin", mustChangePassword: false, active: true, lastLoginAt: minutesAgo(5), createdAt: daysAgo(90) }),
+  // Dono da plataforma: acesso total, inclusive custo e configuração de IA e canais.
+  user({ id: "u_italo", name: "Ítalo Guglielmini", email: "italo.guglielmini@gmail.com", password: "demoAdmin", role: "admin", mustChangePassword: false, active: true, lastLoginAt: minutesAgo(30), createdAt: daysAgo(120) }),
+  // Dona da Aurora: gerente (Painel, Conversas, Conhecimento, Agentes e Equipe).
+  user({ id: "u_marina", name: "Marina Souza", email: "marina@auroracalcados.com.br", password: "demo", role: "manager", mustChangePassword: false, active: true, lastLoginAt: minutesAgo(5), createdAt: daysAgo(90) }),
   user({ id: "u_bianca", name: "Bianca Rocha", email: "bianca@auroracalcados.com.br", password: "demo", role: "manager", mustChangePassword: false, active: true, lastLoginAt: minutesAgo(80), createdAt: daysAgo(60) }),
   user({ id: "u_carlos", name: "Carlos Nunes", email: "carlos@auroracalcados.com.br", password: "demo", role: "agent", mustChangePassword: false, active: true, lastLoginAt: daysAgo(1), createdAt: daysAgo(45) }),
   // Cadastrado e ainda sem primeiro acesso: entra com a senha provisória e cai na troca de senha.

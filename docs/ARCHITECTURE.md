@@ -91,12 +91,29 @@ depois da primeira mutation.
 5. **Permissões.** `lib/permissions.ts` mapeia perfil para permissões. No front elas só escondem menus e botões (`<Can>`, `RequirePermission`). O backend checa a mesma permissão em cada rota.
 6. **Logout.** Limpa o cache do TanStack Query e as stores de tela.
 
+O **Administrador** é o dono da plataforma (no mock, `italo.guglielmini@gmail.com`). A dona da
+empresa cliente entra como **Gerente**. Telas por perfil:
+
+| Tela | Administrador | Gerente | Funcionário |
+|---|:-:|:-:|:-:|
+| Painel | ✓ | ✓ | ✓ |
+| Conversas | todas | todas, distribui | fila e as que assumiu |
+| Conhecimento | altera | altera | só consulta |
+| Agentes | ✓ | ✓ (inclusive colocar no ar) | |
+| Equipe | todos | gerentes e funcionários | |
+| Canais | ✓ | | |
+| Inteligência artificial (custo, provedores e modelos) | ✓ | | |
+
 | Permissão | Administrador | Gerente | Funcionário |
 |---|:-:|:-:|:-:|
-| team:manage, channels:manage, agents:manage | ✓ | | |
-| knowledge:manage, reports:view | ✓ | ✓ | |
+| channels:manage, usage:view, team:manage_admins | ✓ | | |
+| team:manage, agents:manage, knowledge:manage | ✓ | ✓ | |
 | conversations:view_all, conversations:assign | ✓ | ✓ | |
-| conversations:handle, agents:test | ✓ | ✓ | ✓ |
+| reports:view, knowledge:view, conversations:handle, agents:test | ✓ | ✓ | ✓ |
+
+Na equipe, o gerente cadastra e altera gerentes e funcionários, mas não cria, promove nem altera
+administradores (`team:manage_admins`, backend responde `403 admin_only`). Depois do login, o
+funcionário abre em Conversas e os outros perfis no Painel.
 
 ## Contratos e API simulada
 
@@ -135,8 +152,8 @@ depois da primeira mutation.
 
 ## Painel de observabilidade
 
-`src/features/reports`, em `/painel`, para administrador e gerente (quem tem `reports:view`).
-Depois do login, eles abrem no painel e o funcionário abre nas conversas.
+`src/features/reports`, em `/painel`, para todos os perfis (`reports:view`).
+Depois do login, administrador e gerente abrem no painel e o funcionário abre nas conversas.
 
 | Bloco | O que mostra | Contrato |
 |---|---|---|
@@ -158,7 +175,9 @@ Para o MVP, consultas SQL diretas bastam. Se ficar pesado, uma view materializad
 
 ## Conhecimento
 
-`src/features/knowledge`, em `/conhecimento`, para administrador e gerente (`knowledge:manage`).
+`src/features/knowledge`, em `/conhecimento`. Todos consultam (`knowledge:view`); administrador e
+gerente alteram (`knowledge:manage`). Para o funcionário, somem o envio, a criação de base, a
+edição de validade, reprocessar e desativar, e a validade aparece só como texto.
 
 | Parte | Como funciona |
 |---|---|
@@ -296,6 +315,33 @@ número (`features/auth/password.ts`). Login de quem está desativado responde `
 | `POST /team/members/{id}/reset-password` | `{temporaryPassword}` |
 | `POST /auth/password` | `{password}`, devolve a sessão sem `mustChangePassword` |
 
+## Inteligência artificial
+
+`src/features/ai`, em `/ia`, só para o administrador (`usage:view`). As chaves dos provedores são
+da plataforma. Duas abas:
+
+| Aba | O que tem |
+|---|---|
+| Uso e custo | período (7 dias, 30 dias, este mês); orçamento do mês com previsão no ritmo dos últimos 7 dias e aviso a partir de 80% ou quando a previsão passa do limite; custo, conversas e custo por conversa resolvida pela IA, com variação; custo por dia empilhado por provedor (mesmas três cores validadas do Painel, com tabela); custo por etapa e por modelo, com as chamadas que caíram no modelo reserva |
+| Provedores e modelos | um cartão por provedor (validar, trocar e remover a chave, que volta só mascarada); modelo principal e reserva por etapa (Recepção, Assistentes, Leitura de documentos, Leitura de imagens), só com modelos que servem para a etapa e cujo provedor tem chave, com nível e custo estimado por mil conversas; orçamento mensal e o que fazer ao chegar nele |
+
+Trocar o modelo de uma etapa vale na hora, com confirmação (na leitura de documentos, avisa que os
+documentos precisam ser lidos de novo). O backend recusa remover a chave de um provedor em uso
+(`409 provider_in_use`) e usar modelo de provedor sem chave.
+
+**Para o backend.** Cada chamada de modelo grava em `llm_usage`: empresa, conversa, agente, etapa,
+provedor, modelo, tokens de entrada e saída, latência, se foi reserva, e o custo calculado pela
+tabela de preços vigente (versionada) e convertido pela cotação do dia. Os tokens vêm da própria
+resposta dos provedores (`usage_metadata` no LangChain). O front só lê agregados.
+
+| Contrato | Uso |
+|---|---|
+| `GET /ai/config` | provedores (chave mascarada), catálogo de modelos com preço, modelo por etapa e orçamento |
+| `GET /ai/usage?period=7d\|30d\|month` | agregados do período, mês corrente e quebras por dia, etapa e modelo |
+| `PUT /ai/providers/{provider}` (`key`), `DELETE /ai/providers/{provider}` | validar e salvar, ou remover, a chave |
+| `PUT /ai/stages/{stage}` (`modelId`, `fallbackModelId`) | modelo da etapa |
+| `PUT /ai/budget` (`monthlyLimit`, `onLimit: alert\|downgrade`) | orçamento |
+
 ## Atualização em tempo real
 
 No MVP é polling: lista a cada 10s e conversa aberta a cada 5s (`features/conversations/constants.ts`).
@@ -304,5 +350,5 @@ os componentes, só os hooks.
 
 ## Decisões em aberto
 
-- Se o gerente pode editar o conhecimento ou só visualizar. Hoje pode (`lib/permissions.ts`).
+- Se o Painel do funcionário deve mostrar os números da empresa inteira ou só os dele. Hoje mostra os da empresa.
 - Os componentes de `components/ui` foram escritos no formato do shadcn/ui. `npx shadcn add <componente>` funciona normalmente para adicionar outros.

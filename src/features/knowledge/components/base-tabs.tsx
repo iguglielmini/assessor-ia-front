@@ -3,6 +3,7 @@
 import { Lock, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Can } from "@/features/auth/components/can";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -46,10 +47,16 @@ export function BaseTabs() {
           </button>
         );
       })}
-      <Button variant="ghost" className="min-h-10 rounded-full border border-dashed border-input" onClick={openNewBase}>
-        <Plus aria-hidden="true" />
-        Nova base
-      </Button>
+      <Can permission="knowledge:manage">
+        <Button
+          variant="ghost"
+          className="min-h-10 rounded-full border border-dashed border-input"
+          onClick={openNewBase}
+        >
+          <Plus aria-hidden="true" />
+          Nova base
+        </Button>
+      </Can>
     </div>
   );
 }

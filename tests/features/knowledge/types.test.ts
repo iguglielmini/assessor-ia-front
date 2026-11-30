@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@jest/globals";
 
-import { fileTypeOf, validateFile } from "./types";
+import { fileTypeOf, validateFile } from "@/features/knowledge/types";
 
 const file = (name: string, size = 10) => new File([new Uint8Array(size)], name);
 
@@ -17,5 +17,7 @@ describe("arquivos aceitos no conhecimento", () => {
     expect(validateFile(file("planilha.xlsx"))).toMatch(/PDF, uma imagem/);
     expect(validateFile(file("vazio.pdf", 0))).toBe("O arquivo está vazio.");
     expect(validateFile(file("ok.png"))).toBeNull();
+    expect(validateFile(file("grande.pdf", 20 * 1024 * 1024 + 1))).toBe("O arquivo passa de 20 MB.");
+    expect(validateFile(file("limite.pdf", 20 * 1024 * 1024))).toBeNull();
   });
 });

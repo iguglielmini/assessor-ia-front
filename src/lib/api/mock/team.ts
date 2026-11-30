@@ -1,10 +1,11 @@
 /**
  * Equipe simulada, sobre os mesmos usuários do login. Imita as regras do backend:
- * e-mail único, senha provisória com mustChangePassword, último administrador protegido
- * e ninguém altera o próprio perfil ou acesso.
+ * e-mail único, senha provisória com mustChangePassword, último administrador protegido,
+ * ninguém altera o próprio perfil ou acesso e só administrador mexe em administrador.
  */
 import type { Member, MemberPatch, NewMember } from "@/features/team/types";
 import { isStrongPassword } from "@/features/auth/password";
+import { can } from "@/lib/permissions";
 
 import { ApiError } from "../errors";
 import { mockCompany, mockUsers, nextId, type MockUser } from "./db";
@@ -36,13 +37,26 @@ function assertPassword(password: string) {
   }
 }
 
+type Actor = Pick<MockUser, "id" | "role">;
+
+/** Gerente cuida de gerentes e funcionários. Administradores, só outro administrador. */
+function assertCanTouch(actor: Actor, ...roles: (MockUser["role"] | undefined)[]) {
+  if (roles.includes("admin") && !can(actor.role, "team:manage_admins")) {
+    throw new ApiError(403, {
+      code: "admin_only",
+      message: "Só um administrador pode cadastrar ou alterar administradores.",
+    });
+  }
+}
+
 const activeAdmins = () => mockUsers.filter((u) => u.role === "admin" && u.active);
 
 export function listMembers() {
   return mockUsers.map(toMember);
 }
 
-export function createMember(input: NewMember) {
+export function createMember(input: NewMember, actor: Actor) {
+  assertCanTouch(actor, input.role);
   const email = input.email.trim().toLowerCase();
   if (mockUsers.some((u) => u.email === email)) {
     throw new ApiError(409, { code: "email_taken", message: "Já existe alguém com este e-mail na equipe." });
@@ -64,9 +78,10 @@ export function createMember(input: NewMember) {
   return toMember(user);
 }
 
-export function updateMember(id: string, patch: MemberPatch, actorId: string) {
+export function updateMember(id: string, patch: MemberPatch, actor: Actor) {
   const user = find(id);
-  if (id === actorId) {
+  assertCanTouch(actor, user.role, patch.role);
+  if (id === actor.id) {
     throw new ApiError(409, { code: "self_change", message: "Você não pode mudar o seu próprio perfil ou acesso." });
   }
   const losesAdmin =
@@ -82,9 +97,10 @@ export function updateMember(id: string, patch: MemberPatch, actorId: string) {
   return toMember(user);
 }
 
-export function resetMemberPassword(id: string, temporaryPassword: string, actorId: string) {
+export function resetMemberPassword(id: string, temporaryPassword: string, actor: Actor) {
   const user = find(id);
-  if (id === actorId) throw new ApiError(409, { code: "self_change", message: "Para a sua senha, use o seu perfil." });
+  assertCanTouch(actor, user.role);
+  if (id === actor.id) throw new ApiError(409, { code: "self_change", message: "Para a sua senha, use o seu perfil." });
   if (!user.active) throw new ApiError(409, { code: "member_disabled", message: "Reative o acesso antes." });
   assertPassword(temporaryPassword);
   user.password = temporaryPassword;

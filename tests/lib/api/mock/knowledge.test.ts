@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "@jest/globals";
 import { z } from "zod";
 
 import { documentSchema, knowledgeBaseSchema } from "@/features/knowledge/types";
 
-import { mockRequest } from "./index";
+import { mockRequest } from "@/lib/api/mock";
 
 const login = (email: string) => mockRequest({ method: "POST", path: "/auth/login", body: { email, password: "demo" } });
 
@@ -56,8 +56,11 @@ describe("conhecimento na API simulada", () => {
     await expect(mockRequest({ method: "POST", path: "/documents", body: form })).rejects.toMatchObject({ status: 415 });
   });
 
-  it("funcionário não acessa o conhecimento", async () => {
+  it("funcionário consulta o conhecimento, mas não altera", async () => {
     await login("carlos@auroracalcados.com.br");
-    await expect(mockRequest({ method: "GET", path: "/knowledge-bases" })).rejects.toMatchObject({ status: 403 });
+    await expect(mockRequest({ method: "GET", path: "/knowledge-bases" })).resolves.toBeDefined();
+    await expect(
+      mockRequest({ method: "POST", path: "/knowledge-bases", body: { name: "Nova", internal: false } }),
+    ).rejects.toMatchObject({ status: 403 });
   });
 });

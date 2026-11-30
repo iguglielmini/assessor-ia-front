@@ -123,9 +123,10 @@ export function LoginForm() {
 
       {env.apiMock && (
         <p className="rounded-lg bg-secondary p-3 text-xs leading-relaxed text-secondary-foreground">
-          <strong>Modo simulado.</strong> Senha <code>demo</code> para marina@ (administradora), bianca@ (gerente) ou
-          carlos@ (funcionário), todos com @auroracalcados.com.br. Para ver o primeiro acesso, entre como diego@ com a
-          senha provisória <code>vemo-4827-tasu</code>.
+          <strong>Modo simulado.</strong> Administrador: italo.guglielmini@gmail.com com a senha <code>demoAdmin</code>.
+          Senha <code>demo</code> para marina@ ou bianca@ (gerentes) e carlos@ (funcionário), todos com
+          @auroracalcados.com.br. Para ver o primeiro acesso, entre como diego@ com a senha provisória{" "}
+          <code>vemo-4827-tasu</code>.
         </p>
       )}
 

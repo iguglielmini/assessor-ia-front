@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { usePermission } from "@/features/auth/hooks";
 import { generateTemporaryPassword } from "@/features/auth/password";
 import { errorMessage } from "@/lib/api/errors";
 import { roleLabels, type Role } from "@/lib/permissions";
@@ -59,6 +60,7 @@ function RoleDialog() {
 
 function RoleForm({ member, lastAdmin, onClose }: { member: Member; lastAdmin: boolean; onClose: () => void }) {
   const update = useUpdateMember(member.id);
+  const canManageAdmins = usePermission("team:manage_admins");
   const [role, setRole] = useState<Role>(member.role);
 
   return (
@@ -74,7 +76,7 @@ function RoleForm({ member, lastAdmin, onClose }: { member: Member; lastAdmin: b
         labelledBy="change-role-label"
         value={role}
         onChange={setRole}
-        disabledRoles={lastAdmin ? ["manager", "agent"] : []}
+        disabledRoles={lastAdmin ? ["manager", "agent"] : canManageAdmins ? [] : ["admin"]}
       />
       {lastAdmin && (
         <p className="rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning">

@@ -43,7 +43,9 @@ export function RolePicker({
               <RadioGroupItem value={role} disabled={disabled} />
               {roleLabels[role]}
             </span>
-            <span className="text-xs leading-relaxed text-muted-foreground">{roleDescriptions[role].summary}</span>
+            <span className="text-xs leading-relaxed text-muted-foreground">
+              {disabled && role === "admin" ? "Só um administrador pode criar outro." : roleDescriptions[role].summary}
+            </span>
           </label>
         );
       })}

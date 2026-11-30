@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/features/auth/components/can";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatZoned } from "@/lib/datetime";
 import { formatRelative } from "@/lib/format";
@@ -58,9 +59,11 @@ export function DocumentsTable() {
         title="Nenhum documento nesta base"
         description="Envie um arquivo ou escreva uma explicação. Os agentes só respondem com base no que estiver aqui."
         action={
-          <Button variant="outline" onClick={() => openAdd("file")}>
-            Adicionar conhecimento
-          </Button>
+          <Can permission="knowledge:manage">
+            <Button variant="outline" onClick={() => openAdd("file")}>
+              Adicionar conhecimento
+            </Button>
+          </Can>
         }
       />
     );

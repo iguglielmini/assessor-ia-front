@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "@jest/globals";
 
-import { useConversationsUi } from "./store";
+import { useConversationsUi } from "@/features/conversations/store";
 
 describe("estado da caixa de conversas", () => {
   beforeEach(() => useConversationsUi.getState().reset());

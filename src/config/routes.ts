@@ -9,6 +9,7 @@ export const routes = {
   agents: "/agentes",
   channels: "/canais",
   team: "/equipe",
+  ai: "/ia",
 } as const;
 
 /** Rotas que não exigem sessão. O proxy usa esta lista para não redirecionar. */

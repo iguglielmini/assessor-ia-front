@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "@jest/globals";
 
 import { agentsConfigSchema, testReplySchema } from "@/features/agents/types";
 
-import { mockRequest } from "./index";
+import { mockRequest } from "@/lib/api/mock";
 
 const login = (email: string) =>
   mockRequest({ method: "POST", path: "/auth/login", body: { email, password: "demo" } });

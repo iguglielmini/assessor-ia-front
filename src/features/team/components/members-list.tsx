@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { usePermission } from "@/features/auth/hooks";
 import { formatRelative } from "@/lib/format";
 import { roleLabels } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -108,10 +109,12 @@ function MemberRow({ member, isYou }: { member: Member; isYou: boolean }) {
 
 function MemberActions({ member, isYou }: { member: Member; isYou: boolean }) {
   const open = useTeamUi((s) => s.open);
+  const canManageAdmins = usePermission("team:manage_admins");
   const disabled = member.status === "disabled";
 
   // A própria pessoa não muda o seu perfil nem se desativa: evita ficar trancada para fora.
-  if (isYou) return null;
+  // O gerente não mexe em administradores.
+  if (isYou || (member.role === "admin" && !canManageAdmins)) return null;
 
   return (
     <DropdownMenu>

@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@jest/globals";
 
-import type { SimMessage } from "./store";
-import { describeTrace, lastTestPath } from "./test-path";
-import type { TestReply } from "./types";
+import type { SimMessage } from "@/features/agents/store";
+import { describeTrace, lastTestPath } from "@/features/agents/test-path";
+import type { TestReply } from "@/features/agents/types";
 
 const trace = (over: Partial<TestReply["trace"]>): TestReply["trace"] => ({
   intents: [],
