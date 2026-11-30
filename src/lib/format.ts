@@ -1,0 +1,20 @@
+const DEFAULT_TIMEZONE = "America/Sao_Paulo";
+
+/** Hora curta (14:21) no fuso da empresa. O backend sempre envia ISO em UTC. */
+export function formatTime(iso: string, timeZone = DEFAULT_TIMEZONE) {
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
+}
+
+/** "há 5 min", "há 2 h" ou a data, para listas. */
+export function formatRelative(iso: string, now = Date.now()) {
+  const diffMin = Math.round((now - new Date(iso).getTime()) / 60_000);
+  if (diffMin < 1) return "agora";
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffH = Math.round(diffMin / 60);
+  if (diffH < 24) return `há ${diffH} h`;
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(iso));
+}
+
+export function formatCurrency(value: number, currency = "BRL") {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(value);
+}

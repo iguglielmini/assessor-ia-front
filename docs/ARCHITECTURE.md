@@ -1,0 +1,250 @@
+# Arquitetura do frontend
+
+## Escopo do MVP
+
+Cada empresa tem o seu painel. Não existe admin global da plataforma nem troca de empresa:
+o usuário pertence a uma empresa só, e ela vem da sessão.
+
+| Entra no MVP | Fica para depois |
+|---|---|
+| Login | Admin global da plataforma |
+| Painel de observabilidade do atendimento | Troca entre empresas |
+| Conversas com transbordo automático e manual | Convite por e-mail |
+| Conhecimento (documentos e validade) | Catálogo com campos dinâmicos |
+| Agentes e chat de teste | |
+| Canais (Telegram e WhatsApp Sandbox) | |
+| Equipe (o administrador cadastra as pessoas) | |
+
+A primeira empresa e o primeiro administrador são criados por um seed no backend.
+
+## Visão geral
+
+```
+Navegador ──► Next.js (mesmo domínio)
+               ├─ páginas e componentes (React 19)
+               ├─ proxy.ts: checagem otimista da sessão
+               └─ rewrites: /api/*  ──►  FastAPI
+```
+
+O navegador nunca fala direto com o FastAPI. Ele chama `/api/*` no domínio do front, e o
+`next.config.ts` repassa. Com isso o cookie de sessão é first-party, sem CORS e sem `SameSite=None`.
+
+| Camada | Escolha | Papel |
+|---|---|---|
+| Framework | Next.js 16, App Router | Rotas, layouts, build |
+| Componentes | shadcn/ui (Radix + Tailwind 4) | Botões, diálogos, selects acessíveis, código dentro do projeto |
+| Dados do servidor | TanStack Query 5 | Cache, polling, mutations, estados de carregamento e erro |
+| Estado do cliente | Zustand 5 | Seleção, filtros, diálogos, rascunhos, menu no celular |
+| Formulários | react-hook-form + zod | Validação com os mesmos contratos da API |
+| Testes | Vitest + Testing Library | Regras de permissão, stores e API simulada |
+
+## Pastas
+
+```
+src/
+├─ app/                       rotas (finas: montam layout e chamam a feature)
+│  ├─ (auth)/login            login, sem menu
+│  └─ (app)/                  painel da empresa (AppShell)
+├─ components/
+│  ├─ ui/                     shadcn/ui (não colocar regra de negócio aqui)
+│  ├─ layout/                 shell, menu, cartão da empresa, cabeçalho de página
+│  └─ feedback/               estados vazios, sem permissão, placeholders
+├─ features/<dominio>/        tudo de um domínio junto
+│  ├─ types.ts                schemas zod = contrato com o FastAPI
+│  ├─ api.ts                  chamadas HTTP, validadas pelo schema
+│  ├─ hooks.ts                useQuery / useMutation e chaves de cache
+│  ├─ store.ts                estado de tela (Zustand), se precisar
+│  ├─ constants.ts            rótulos e mapas de exibição
+│  └─ components/             componentes do domínio
+├─ lib/
+│  ├─ api/client.ts           único ponto de saída para o backend
+│  ├─ api/mock/               API simulada (NEXT_PUBLIC_API_MOCK=true)
+│  ├─ permissions.ts          perfis e permissões (espelho do backend)
+│  ├─ query-client.ts         padrões do TanStack Query
+│  └─ format.ts               datas e moeda em pt-BR
+├─ stores/                    stores globais de UI
+├─ config/                    rotas, navegação e variáveis de ambiente
+└─ proxy.ts                   antigo middleware.ts (nome novo no Next 16)
+```
+
+`src/features/conversations` é a referência completa. As outras telas estão com um
+placeholder que lista o que falta e quais endpoints usar.
+
+## Regra de ouro do estado
+
+| Tipo de dado | Onde fica | Exemplo |
+|---|---|---|
+| Veio do servidor | TanStack Query | sessão, conversas, agentes, documentos |
+| Estado de tela compartilhado entre componentes | Zustand | conversa selecionada, filtro, diálogo aberto, rascunho |
+| Estado de um único componente | `useState` | mostrar ou ocultar senha |
+| Campos de formulário | react-hook-form | transbordo, login |
+
+Nunca copie resposta da API para o Zustand. Duas cópias do mesmo dado ficam dessincronizadas
+depois da primeira mutation.
+
+## Sessão e permissões
+
+1. **Login.** `POST /auth/login`. O FastAPI grava um cookie httpOnly (`assessoria_session`) e devolve `{ id, name, email, role, company }`.
+2. **proxy.ts.** Só confere se o cookie existe e manda para `/login?next=…`. Não valida nada.
+3. **Shell.** `useSession()` chama `GET /auth/me`. Um 401 em qualquer chamada leva ao login.
+4. **Empresa.** O backend descobre a empresa pela sessão. O front nunca envia id de empresa, então não há como pedir dados de outra.
+5. **Permissões.** `lib/permissions.ts` mapeia perfil para permissões. No front elas só escondem menus e botões (`<Can>`, `RequirePermission`). O backend checa a mesma permissão em cada rota.
+6. **Logout.** Limpa o cache do TanStack Query e as stores de tela.
+
+| Permissão | Administrador | Gerente | Funcionário |
+|---|:-:|:-:|:-:|
+| team:manage, channels:manage, agents:manage | ✓ | | |
+| knowledge:manage, reports:view | ✓ | ✓ | |
+| conversations:view_all, conversations:assign | ✓ | ✓ | |
+| conversations:handle, agents:test | ✓ | ✓ | ✓ |
+
+## Contratos e API simulada
+
+- Os schemas zod em `features/*/types.ts` têm os mesmos campos dos schemas Pydantic. Ao mudar um, mude o outro no mesmo PR, com revisão da outra pessoa.
+- `api.ts` valida a resposta com o schema. Divergência entre front e back aparece como erro claro em desenvolvimento.
+- Erros do backend seguem `{ code, message, details }` e viram `ApiError`. Mutations sem tratamento próprio mostram um toast.
+- `lib/api/mock` responde as mesmas rotas, com as regras principais (fila, quem pode responder, o que o funcionário enxerga). Assim o front avança antes do endpoint existir.
+
+## Criando uma tela nova (checklist)
+
+1. Combine o contrato com quem faz o backend e escreva `types.ts` com zod.
+2. Escreva `api.ts` usando `api.get/post` com `schema`.
+3. Em `hooks.ts`, crie as chaves de cache e os hooks de query e mutation.
+4. Adicione as rotas na API simulada, se o endpoint ainda não existir.
+5. Monte os componentes em `features/<dominio>/components`, usando `components/ui`.
+6. Deixe a página em `app/` fina: `PageHeader`, `RequirePermission` e o componente da feature.
+7. Cubra estados de carregamento, vazio, erro e sem permissão.
+8. Escreva testes para regras e stores.
+
+## Particularidades do Next 16 neste projeto
+
+- **Cache Components está ligado.** Ler `useSearchParams`, `params`, `cookies()` ou `headers()` exige `<Suspense>` em volta. Veja `app/(auth)/login/page.tsx`.
+- **Navegar não desmonta a tela anterior** (React `Activity`). Estado local e diálogos podem continuar abertos ao voltar. Por isso a seleção e o diálogo da caixa de conversas ficam no Zustand.
+- **Validação de navegação instantânea só onde for declarada.** O painel confere a sessão no navegador, então no servidor as páginas não têm o que pré-renderizar e a validação padrão acusaria "segmento descartado" em todas. Por isso o `next.config.ts` usa `instantInsights.validationLevel: "manual-warning"`. Se uma tela passar a buscar dados no servidor, declare `export const instant = true` nela.
+- **Redirecionamento da raiz fica no `next.config.ts`** (`redirects`), não numa página com `redirect()`.
+- **middleware.ts virou proxy.ts.**
+- A documentação da versão instalada fica em `node_modules/next/dist/docs/`.
+
+## Acessibilidade e movimento
+
+- Alvos de toque com pelo menos 44px nos botões padrão.
+- Componentes Radix cuidam de foco, teclado e leitores de tela. Use `Label` com `htmlFor` em todo campo.
+- Mensagens novas entram em `role="log"` com `aria-live="polite"`.
+- `prefers-reduced-motion` zera animações e transições (`globals.css`).
+- Cores de estado (`success`, `warning`, `danger`, `info`) passam o contraste AA.
+
+## Painel de observabilidade
+
+`src/features/reports`, em `/painel`, para administrador e gerente (quem tem `reports:view`).
+Depois do login, eles abrem no painel e o funcionário abre nas conversas.
+
+| Bloco | O que mostra | Contrato |
+|---|---|---|
+| Agora | fila, em atendimento, com o bot, maior espera (a cada 10s) | `GET /reports/live` |
+| Indicadores | conversas, % resolvida pelo bot, transbordos (auto e manual), tempo até assumir, p95 da primeira resposta, falhas | `GET /reports/overview?period=today\|7d\|30d` |
+| Conversas por período | barras empilhadas: bot resolveu × transferidas | idem |
+| Transbordos por motivo | automático × manual, mesma lista de motivos das conversas | idem |
+| Agentes | conversas, resolução, latência p50/p95, falhas, tokens | idem |
+| Conhecimento | documentos mais citados e perguntas sem resposta (lacunas) | idem |
+| Canais | volume e erros de entrega ou webhook | idem |
+
+Os gráficos são HTML e CSS, sem biblioteca. As cores (`src/features/reports/colors.ts`, aplicadas via style) foram
+validadas para daltonismo, todo gráfico tem legenda, valor ao passar o mouse ou focar com o
+teclado, e "Ver dados em tabela". Ações na caixa de conversas invalidam o bloco "Agora".
+
+No backend, esses números saem de agregações sobre `conversations`, `handoffs`, `runs`
+(execuções do agente com latência, tokens e erro) e das fontes citadas em cada resposta.
+Para o MVP, consultas SQL diretas bastam. Se ficar pesado, uma view materializada por dia resolve.
+
+## Conhecimento
+
+`src/features/knowledge`, em `/conhecimento`, para administrador e gerente (`knowledge:manage`).
+
+| Parte | Como funciona |
+|---|---|
+| Bases | abas com contagem, criação de base e marcação de base interna (nunca usada com clientes) |
+| Adicionar conhecimento | um só diálogo com duas opções: **Enviar arquivo** (PDF, imagem JPG/PNG/WebP ou TXT, até 20 MB, multipart) ou **Escrever** (título, conteúdo). Arrastar para a área de envio abre o diálogo com o arquivo |
+| Campo Base | lista vinda de `GET /knowledge-bases`; se a base certa não existe, "Nova base" cria ali mesmo, sem sair do formulário; sem nenhuma base, a criação já aparece aberta |
+| Imagens e PDF escaneado | o backend lê o texto (OCR). A etapa aparece como "Texto lido da imagem". `fileType` no contrato: `pdf`, `image`, `txt` |
+| Lista | estado calculado pelo backend: processando, pronto, agendado, vencido, erro, desativado; atualiza a cada 2s só enquanto algo processa |
+| Detalhe | etapas do processamento, erro com "Reprocessar", validade editável, desativar e reativar |
+
+**Validade.** Início incluso, fim não incluso. Os campos são digitados e exibidos no fuso da
+empresa (`company.timezone` na sessão), não no do navegador, e vão para a API em ISO UTC
+(`src/lib/datetime.ts`). Quem decide se um documento vale agora é o backend.
+
+| Contrato | Uso |
+|---|---|
+| `GET /knowledge-bases` / `POST /knowledge-bases` | listar e criar bases |
+| `GET /documents?baseId=` | lista (sem `baseId` = todas) |
+| `POST /documents` (multipart: `file`, `baseId`, `validFrom?`, `validUntil?`) | enviar arquivo |
+| `POST /documents/text` | explicação escrita |
+| `PATCH /documents/{id}` (`validFrom`, `validUntil` ou `active`) | validade, desativar, reativar |
+| `POST /documents/{id}/reprocess` | tentar de novo depois de um erro |
+
+Na API simulada, o processamento avança sozinho em uns 7 segundos, e um arquivo com
+"ilegivel" no nome falha na leitura do texto, para dar para ver o estado de erro.
+
+**OCR no backend.** Para o MVP, o caminho mais simples é mandar a imagem (ou as páginas do
+PDF sem texto) para um modelo com visão e pedir a transcrição. Lida bem com foto de tabela de
+preço e cardápio, que é o caso comum. Fotos HEIC do iPhone não são aceitas por enquanto.
+
+## Agentes (multi-agente)
+
+`src/features/agents`, em `/agentes`, para o administrador (`agents:manage`).
+
+```
+mensagem do cliente
+      │
+   ROTEADOR ── detecta intenções (LLM com saída estruturada: agente + confiança)
+      │
+      ├── confiança ≥ mínima ──► até N ESPECIALISTAS (multi-intenção), cada um com as suas bases
+      │                              └── respostas juntadas numa só mensagem
+      ├── nenhuma intenção clara ──► pergunta ao cliente (ou transfere, conforme configurado)
+      └── regras de transbordo ──► fila da equipe
+```
+
+| Parte | O que configura |
+|---|---|
+| Roteador | tom de voz e regras gerais (valem para todos), confiança mínima, quantos agentes por mensagem, o que fazer sem intenção clara, regras de transbordo automático |
+| Especialista | nome, **intenção** ("quando chamar"), frases de exemplo, bases que pode consultar (base interna nunca), instruções, se pode transferir, ativo |
+| Publicação | tudo é rascunho até publicar. Roteador e especialistas são publicados **juntos**, numa versão do conjunto, para o roteador nunca apontar para um agente que não está no ar |
+| Simulador | conversa de teste no rascunho ou no publicado, com o histórico (várias intenções na mesma conversa); cada resposta mostra as intenções detectadas, a confiança, quem respondeu, as fontes e o motivo de transbordo |
+
+**Tela.** Para quem não é da área técnica, a tela usa outro vocabulário: roteador vira
+**Recepção**, especialista vira **Assistente**, intenção vira "sobre o que ele atende",
+transbordo vira **Passar para a equipe** e publicar vira **Colocar no ar**. O código e os
+contratos mantêm os nomes técnicos.
+
+| Parte da tela | Como funciona |
+|---|---|
+| Fluxograma (`flow-map.tsx`) | três camadas fixas: Recepção, grade de assistentes (com busca a partir de 7) e "Quando o atendimento automático não resolve", com as duas saídas: "Não entendeu o assunto" (fallback da recepção) e "Precisa de uma pessoa" (regras de transbordo). Sem canvas livre nem seta por assistente: todos se ligam só à recepção, então a grade cresce sem virar emaranhado |
+| Painel (`agent-panel.tsx`) | só aparece quando a pessoa clica num bloco ou em "Testar uma mensagem"; fecha no X ou no Esc (pede confirmação se houver alteração não salva). Abas Configurar e Testar empilhadas na mesma célula do grid: a altura não pula e só a aba que entra faz fade. Abaixo de `xl`, fica embaixo do fluxograma e a tela rola até ele |
+| Recepção, Não entendeu o assunto, Precisa de uma pessoa | três vistas do mesmo `RouterEditor` (`section`), salvas inteiras no `PUT /agents/router`. Certeza mínima e assuntos por mensagem ficam em "Configurações avançadas", fechado |
+| Teste | o caminho da última mensagem acende no fluxograma (`test-path.ts`) e a resposta é explicada em uma frase. Os números ficam em "Ver detalhes" |
+
+| Contrato | Uso |
+|---|---|
+| `GET /agents` | roteador, especialistas (rascunho + estado `new`/`changed`/`published`) e versão publicada |
+| `PUT /agents/router` | salvar rascunho do roteador |
+| `POST /agents/specialists`, `PUT /agents/specialists/{id}` | criar e salvar rascunho de especialista |
+| `POST /agents/publish` | publicar o conjunto como nova versão |
+| `POST /agents/test` (`version`, `history`, `text`) | simulador. No backend real: `run_id` + consulta |
+
+**Para o backend (LangGraph).** O grafo é: `router` → `Send` para cada especialista
+escolhido (execução em paralelo) → `compose` junta as partes → `guard` aplica as regras de
+transbordo. O roteador recebe nome, intenção e exemplos de cada especialista **ativo da
+versão publicada** e devolve `[{agent_id, confidence}]`. Cada especialista filtra o RAG pelas
+suas bases e pela validade. O pedido de "falar com uma pessoa" deve ser detectado pela
+intenção, nunca por palavra solta (o simulador tem um teste para "frete para João Pessoa").
+
+## Atualização em tempo real
+
+No MVP é polling: lista a cada 10s e conversa aberta a cada 5s (`features/conversations/constants.ts`).
+O polling para sozinho quando a tela fica oculta. WebSocket ou SSE pode entrar depois sem mudar
+os componentes, só os hooks.
+
+## Decisões em aberto
+
+- Se o gerente pode editar o conhecimento ou só visualizar. Hoje pode (`lib/permissions.ts`).
+- Os componentes de `components/ui` foram escritos no formato do shadcn/ui. `npx shadcn add <componente>` funciona normalmente para adicionar outros.

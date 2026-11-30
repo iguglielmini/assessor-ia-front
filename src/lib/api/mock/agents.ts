@@ -1,0 +1,453 @@
+/**
+ * Multi-agente na API simulada.
+ *
+ * O roteador de verdade usa um LLM com saída estruturada (intenções + confiança).
+ * Aqui a detecção é por palavras das intenções e dos exemplos de cada especialista,
+ * o suficiente para a tela mostrar o comportamento: uma ou várias intenções,
+ * pergunta de esclarecimento e transbordo.
+ */
+import type {
+  AgentsConfig,
+  PublishState,
+  RouterConfig,
+  Specialist,
+  SpecialistDraft,
+  TestMessage,
+  TestReply,
+  TestVersion,
+} from "@/features/agents/types";
+
+import { ApiError } from "../errors";
+import { listBases, listDocuments } from "./knowledge";
+
+type SpecialistRecord = {
+  id: string;
+  draft: SpecialistDraft;
+  published: SpecialistDraft | null;
+  updatedAt: string;
+};
+
+const iso = (ms: number) => new Date(ms).toISOString();
+let seq = 300;
+
+const routerDraft: RouterConfig = {
+  guidelines:
+    "Você atende clientes da Aurora Calçados com tom simpático e direto, em frases curtas e sem gírias. Nunca invente preço, prazo ou política: se não estiver nas bases, diga que vai confirmar com a equipe.",
+  fallback: "ask",
+  confidenceThreshold: 0.6,
+  maxIntentsPerMessage: 2,
+  handoffRules: {
+    noAnswer: true,
+    customerAsks: true,
+    misunderstandings: 2,
+    toolFailure: true,
+  },
+};
+
+const router = {
+  draft: structuredClone(routerDraft),
+  published: structuredClone(routerDraft) as RouterConfig | null,
+};
+
+const vendas: SpecialistDraft = {
+  name: "Vendas",
+  intent:
+    "Dúvidas de compra: preço, disponibilidade de modelos e tamanhos, promoções e formas de pagamento.",
+  examples: [
+    "Quanto custa o tênis Trilha Pro?",
+    "Tem o 42 em azul?",
+    "Está em promoção?",
+    "Parcela em quantas vezes?",
+  ],
+  instructions:
+    "Responda sobre produtos, preços e promoções usando só as bases. Cite promoção apenas se estiver dentro da validade. Ao final, ofereça ajuda para concluir a compra.",
+  baseIds: ["b_manual", "b_promo"],
+  canHandoff: true,
+  active: true,
+};
+
+const trocas: SpecialistDraft = {
+  name: "Trocas e devoluções",
+  intent:
+    "Trocas de tamanho, devoluções, produtos com defeito e reembolso de pedidos já recebidos.",
+  examples: [
+    "Quero trocar o tamanho",
+    "Veio com defeito",
+    "Como devolvo?",
+    "Quero meu dinheiro de volta",
+  ],
+  instructions:
+    "Explique a política de trocas com clareza. Se o cliente precisar de etiqueta, estorno ou consulta de pedido, transfira para a equipe com o número do pedido.",
+  baseIds: ["b_trocas"],
+  canHandoff: true,
+  active: true,
+};
+
+const specialists: SpecialistRecord[] = [
+  {
+    id: "a_vendas",
+    draft: structuredClone(vendas),
+    published: structuredClone(vendas),
+    updatedAt: iso(Date.now() - 86_400_000 * 4),
+  },
+  {
+    id: "a_trocas",
+    // Rascunho com instruções novas, ainda não publicadas.
+    draft: {
+      ...structuredClone(trocas),
+      instructions: `${trocas.instructions} Seja acolhedor quando houver defeito.`,
+    },
+    published: structuredClone(trocas),
+    updatedAt: iso(Date.now() - 3_600_000),
+  },
+  {
+    id: "a_entregas",
+    draft: {
+      name: "Entregas",
+      intent:
+        "Prazo de entrega, valor do frete, rastreio e retirada de pedidos.",
+      examples: [
+        "Quanto tempo demora para chegar?",
+        "Qual o frete para João Pessoa?",
+        "Onde está meu pedido?",
+      ],
+      instructions:
+        "Informe prazos e frete conforme as bases. Para rastrear um pedido específico, transfira para a equipe.",
+      baseIds: [],
+      canHandoff: true,
+      active: true,
+    },
+    published: null,
+    updatedAt: iso(Date.now() - 1_800_000),
+  },
+];
+
+let publishedVersion = 3;
+let publishedAt: string | null = iso(Date.now() - 86_400_000 * 4);
+let publishedBy: string | null = "Marina Souza";
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+function stateOf(draft: unknown, published: unknown | null): PublishState {
+  if (published === null) return "new";
+  return same(draft, published) ? "published" : "changed";
+}
+
+function toSpecialist(rec: SpecialistRecord): Specialist {
+  return {
+    id: rec.id,
+    ...structuredClone(rec.draft),
+    state: stateOf(rec.draft, rec.published),
+    updatedAt: rec.updatedAt,
+  };
+}
+
+export function getConfig(): AgentsConfig {
+  const list = specialists.map(toSpecialist);
+  const routerState = stateOf(router.draft, router.published);
+  return {
+    router: { ...structuredClone(router.draft), state: routerState },
+    specialists: list,
+    publishedVersion,
+    publishedAt,
+    publishedBy,
+    pendingChanges:
+      list.filter((s) => s.state !== "published").length +
+      (routerState === "published" ? 0 : 1),
+  };
+}
+
+function checkBases(baseIds: string[]) {
+  const known = new Map(listBases().map((b) => [b.id, b]));
+  for (const id of baseIds) {
+    const base = known.get(id);
+    if (!base)
+      throw new ApiError(422, {
+        code: "base_not_found",
+        message: "Uma das bases não existe mais.",
+      });
+    // Mesma regra do backend: base interna nunca vai para agente que fala com cliente.
+    if (base.internal) {
+      throw new ApiError(422, {
+        code: "internal_base",
+        message: `A base “${base.name}” é interna e não pode ser usada por agentes.`,
+      });
+    }
+  }
+}
+
+export function saveRouter(input: RouterConfig) {
+  router.draft = structuredClone(input);
+  return getConfig();
+}
+
+export function createSpecialist(draft: SpecialistDraft) {
+  checkBases(draft.baseIds);
+  if (
+    specialists.some(
+      (s) => s.draft.name.toLowerCase() === draft.name.trim().toLowerCase(),
+    )
+  ) {
+    throw new ApiError(409, {
+      code: "agent_exists",
+      message: "Já existe um agente com esse nome.",
+    });
+  }
+  const rec: SpecialistRecord = {
+    id: `a_${++seq}`,
+    draft: structuredClone(draft),
+    published: null,
+    updatedAt: iso(Date.now()),
+  };
+  specialists.push(rec);
+  return toSpecialist(rec);
+}
+
+export function saveSpecialist(id: string, draft: SpecialistDraft) {
+  const rec = specialists.find((s) => s.id === id);
+  if (!rec)
+    throw new ApiError(404, {
+      code: "agent_not_found",
+      message: "Agente não encontrado.",
+    });
+  checkBases(draft.baseIds);
+  rec.draft = structuredClone(draft);
+  rec.updatedAt = iso(Date.now());
+  return toSpecialist(rec);
+}
+
+export function publish(userName: string) {
+  if (!specialists.some((s) => s.draft.active)) {
+    throw new ApiError(422, {
+      code: "no_active_agents",
+      message: "Deixe pelo menos um agente ativo antes de publicar.",
+    });
+  }
+  router.published = structuredClone(router.draft);
+  for (const s of specialists) s.published = structuredClone(s.draft);
+  publishedVersion += 1;
+  publishedAt = iso(Date.now());
+  publishedBy = userName;
+  return getConfig();
+}
+
+// ---------- simulador ----------
+
+const normalize = (text: string) =>
+  text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+const STOPWORDS = new Set(
+  "para como quanto quero voces voce esta isso essa esse pelo pela sobre qual quais minha meu tenho onde quando porque pode podem fazer temos".split(
+    " ",
+  ),
+);
+
+function keywords(agent: SpecialistDraft) {
+  const words =
+    normalize(`${agent.intent} ${agent.examples.join(" ")}`).match(
+      /[a-z0-9]{4,}/g,
+    ) ?? [];
+  return new Set(words.filter((w) => !STOPWORDS.has(w)));
+}
+
+/** Respostas prontas por assunto, para o simulador parecer real. */
+const canned: { match: RegExp; text: string }[] = [
+  {
+    match: /(custa|preco|valor|quanto)/,
+    text: "O Tênis Trilha Pro sai por R$ 349,90 e tem do 37 ao 44.",
+  },
+  {
+    match: /(promoc|desconto|black)/,
+    text: "A campanha de Black Friday começa amanhã com 20% de desconto em toda a linha Trilha.",
+  },
+  {
+    match: /(parcel|cartao|pix)/,
+    text: "Parcelamos em até 6x sem juros no cartão para compras acima de R$ 300.",
+  },
+  {
+    match: /(tem o|tamanho|numero|azul|preto)/,
+    text: "Temos o Trilha Pro azul no 42 a pronta entrega.",
+  },
+  {
+    match: /(troca|trocar)/,
+    text: "A primeira troca de tamanho é gratuita em até 30 dias após o recebimento, com o produto sem uso.",
+  },
+  {
+    match: /(defeito|descol|rasg)/,
+    text: "Sinto muito pelo defeito! Produtos com defeito de fabricação têm troca garantida em até 90 dias.",
+  },
+  {
+    match: /(devol|reembols|dinheiro)/,
+    text: "Você pode devolver em até 7 dias após o recebimento e recebe o valor de volta no mesmo meio de pagamento.",
+  },
+];
+
+// Pedido de atendimento humano. Procura o pedido em si, não a palavra solta
+// ("frete para João Pessoa" não é pedir uma pessoa).
+const HUMAN =
+  /(falar|conversar|atendimento) com (uma |um |alguma |algum )?(pessoa|atendente|humano|alguem)|\b(atendente|humano)\b/;
+const ASK_PREFIX = "Não entendi bem.";
+
+export function runTest(args: {
+  version: TestVersion;
+  history: TestMessage[];
+  text: string;
+}): TestReply {
+  const started = Date.now();
+  const cfg = args.version === "published" ? router.published : router.draft;
+  if (!cfg)
+    throw new ApiError(409, {
+      code: "not_published",
+      message: "Ainda não há versão publicada.",
+    });
+  const team = specialists
+    .map((s) => ({
+      id: s.id,
+      agent: args.version === "published" ? s.published : s.draft,
+    }))
+    .filter(
+      (s): s is { id: string; agent: SpecialistDraft } =>
+        !!s.agent && s.agent.active,
+    );
+
+  const text = normalize(args.text);
+  const base = { steps: 2, latencyMs: 0 };
+
+  // Pedido explícito de pessoa: transbordo direto.
+  if (cfg.handoffRules.customerAsks && HUMAN.test(text)) {
+    return {
+      parts: [
+        {
+          agentId: null,
+          agentName: "Recepção",
+          text: "Claro! Vou te passar para alguém da nossa equipe.",
+          sources: [],
+        },
+      ],
+      trace: {
+        intents: [],
+        outcome: "handoff",
+        handoffReason: "Cliente pediu uma pessoa",
+        ...base,
+        latencyMs: 900,
+      },
+    };
+  }
+
+  const intents = team
+    .map(({ id, agent }) => {
+      const hits = [...keywords(agent)].filter((k) => text.includes(k)).length;
+      const confidence = hits
+        ? Math.min(0.97, 0.45 + hits * 0.17)
+        : 0.08 + (agent.name.length % 5) * 0.03;
+      return {
+        agentId: id,
+        agentName: agent.name,
+        confidence: Math.round(confidence * 100) / 100,
+        selected: false,
+      };
+    })
+    .sort((a, b) => b.confidence - a.confidence);
+
+  const chosen = intents
+    .filter((i) => i.confidence >= cfg.confidenceThreshold)
+    .slice(0, cfg.maxIntentsPerMessage);
+  for (const c of chosen) c.selected = true;
+
+  if (!chosen.length) {
+    // Quantas vezes seguidas o roteador já pediu esclarecimento.
+    let misses = 0;
+    for (
+      let i = args.history.length - 1;
+      i >= 0 && args.history[i].role === "assistant";
+      i -= 2
+    ) {
+      if (args.history[i].text.startsWith(ASK_PREFIX)) misses += 1;
+      else break;
+    }
+    const limit = cfg.handoffRules.misunderstandings;
+    if (cfg.fallback === "handoff" || (limit > 0 && misses + 1 >= limit)) {
+      return {
+        parts: [
+          {
+            agentId: null,
+            agentName: "Recepção",
+            text: "Vou chamar alguém da equipe para te ajudar com isso.",
+            sources: [],
+          },
+        ],
+        trace: {
+          intents,
+          outcome: "handoff",
+          handoffReason:
+            cfg.fallback === "handoff"
+              ? "Assunto não identificado"
+              : `Não entendeu ${limit} vezes seguidas`,
+          ...base,
+          latencyMs: Date.now() - started + 1100,
+        },
+      };
+    }
+    const topics = team.map((t) => t.agent.name.toLowerCase()).join(", ");
+    return {
+      parts: [
+        {
+          agentId: null,
+          agentName: "Recepção",
+          text: `${ASK_PREFIX} Posso ajudar com ${topics}. Sobre qual assunto é?`,
+          sources: [],
+        },
+      ],
+      trace: {
+        intents,
+        outcome: "asked",
+        handoffReason: null,
+        ...base,
+        latencyMs: Date.now() - started + 1000,
+      },
+    };
+  }
+
+  const bases = new Map(listBases().map((b) => [b.id, b.name]));
+  let handoffReason: string | null = null;
+  const parts = chosen.map((c) => {
+    const agent = team.find((t) => t.id === c.agentId)!.agent;
+    const sources = agent.baseIds
+      .flatMap((id) => listDocuments(id).filter((d) => d.status === "ready"))
+      .slice(0, 1)
+      .map((d) => ({ title: d.title, baseName: bases.get(d.baseId) ?? "" }));
+
+    const own = keywords(agent);
+    const answer = canned.find(
+      (a) => a.match.test(text) && [...own].some((k) => a.match.test(k)),
+    );
+    if (!answer || !sources.length) {
+      if (cfg.handoffRules.noAnswer && agent.canHandoff)
+        handoffReason = `${agent.name} não achou base para responder`;
+      return {
+        agentId: c.agentId,
+        agentName: agent.name,
+        text: "Ainda não tenho essa informação aqui. Vou confirmar com a equipe e já te respondem.",
+        sources: [],
+      };
+    }
+    return {
+      agentId: c.agentId,
+      agentName: agent.name,
+      text: answer.text,
+      sources,
+    };
+  });
+
+  return {
+    parts,
+    trace: {
+      intents,
+      outcome: handoffReason ? "handoff" : "answered",
+      handoffReason,
+      steps: 1 + parts.length * 2,
+      latencyMs: Date.now() - started + 1400 + parts.length * 900,
+    },
+  };
+}

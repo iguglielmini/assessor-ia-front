@@ -1,0 +1,210 @@
+/**
+ * API simulada para desenvolver o front sem o FastAPI.
+ * Responde as mesmas rotas e com os mesmos formatos combinados nos contratos.
+ * Para trocar pelo backend real basta NEXT_PUBLIC_API_MOCK=false.
+ */
+import { handoffReasonLabels } from "@/features/conversations/constants";
+import type { ConversationDetail, HandoffInput, Message } from "@/features/conversations/types";
+
+import { ApiError } from "../errors";
+import { mockAssignees, mockUsers, nextId, seedConversations } from "./db";
+import { createSpecialist, getConfig, publish, runTest, saveRouter, saveSpecialist } from "./agents";
+import {
+  createBase,
+  createTextDocument,
+  listBases,
+  listDocuments,
+  patchDocument,
+  reprocessDocument,
+  uploadDocument,
+} from "./knowledge";
+import { mockLive, mockOverview } from "./reports";
+import type { Period } from "@/features/reports/types";
+
+type MockArgs = {
+  method: string;
+  path: string;
+  body?: unknown;
+  query?: Record<string, string | number | boolean | undefined>;
+};
+
+const SESSION_KEY = "assessoria.mock.session";
+const db = { conversations: seedConversations() };
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function currentUser() {
+  const id = typeof window === "undefined" ? null : sessionStorage.getItem(SESSION_KEY);
+  const user = mockUsers.find((u) => u.id === id);
+  if (!user) throw new ApiError(401, { code: "unauthenticated" });
+  return user;
+}
+
+function publicUser(user: (typeof mockUsers)[number]) {
+  const { password: _password, ...rest } = user;
+  return rest;
+}
+
+
+function findConversation(list: ConversationDetail[], id: string) {
+  const conversation = list.find((c) => c.id === id);
+  if (!conversation) throw new ApiError(404, { code: "conversation_not_found" });
+  return conversation;
+}
+
+function push(conversation: ConversationDetail, message: Omit<Message, "id" | "createdAt">) {
+  const created: Message = { ...message, id: nextId("m"), createdAt: new Date().toISOString() };
+  conversation.messages.push(created);
+  conversation.lastMessage = created.text;
+  conversation.lastMessageAt = created.createdAt;
+}
+
+const clone = <T>(value: T): T => structuredClone(value);
+const summary = ({ messages: _m, contactHandle: _h, ...rest }: ConversationDetail) => rest;
+
+export async function mockRequest({ method, path, body, query }: MockArgs): Promise<unknown> {
+  await delay(250);
+  const route = `${method} ${path}`;
+
+  // ---------- auth ----------
+  if (route === "POST /auth/login") {
+    const { email, password } = body as { email: string; password: string };
+    const user = mockUsers.find((u) => u.email === email.toLowerCase() && u.password === password);
+    if (!user) throw new ApiError(401, { code: "invalid_credentials", message: "E-mail ou senha incorretos." });
+    sessionStorage.setItem(SESSION_KEY, user.id);
+    return publicUser(user);
+  }
+  if (route === "POST /auth/logout") {
+    sessionStorage.removeItem(SESSION_KEY);
+    return undefined;
+  }
+  if (route === "GET /auth/me") return publicUser(currentUser());
+
+  // ---------- painel ----------
+  if (route === "GET /reports/overview") {
+    const user = currentUser();
+    if (user.role === "agent") throw new ApiError(403, { code: "forbidden" });
+    return mockOverview((query?.period as Period) ?? "7d");
+  }
+  if (route === "GET /reports/live") {
+    const user = currentUser();
+    if (user.role === "agent") throw new ApiError(403, { code: "forbidden" });
+    return mockLive(db.conversations);
+  }
+
+  // ---------- agentes ----------
+  if (path.startsWith("/agents")) {
+    const user = currentUser();
+    // Simulador: todos que testam agentes. Configuração: só o administrador.
+    if (route === "POST /agents/test") {
+      return runTest(body as Parameters<typeof runTest>[0]);
+    }
+    if (user.role !== "admin") throw new ApiError(403, { code: "forbidden" });
+    if (route === "GET /agents") return getConfig();
+    if (route === "PUT /agents/router") return saveRouter(body as Parameters<typeof saveRouter>[0]);
+    if (route === "POST /agents/specialists") return createSpecialist(body as Parameters<typeof createSpecialist>[0]);
+    if (route === "POST /agents/publish") return publish(user.name);
+    const spec = path.match(/^\/agents\/specialists\/([^/]+)$/);
+    if (spec && method === "PUT") return saveSpecialist(spec[1], body as Parameters<typeof saveSpecialist>[1]);
+  }
+
+  // ---------- conhecimento ----------
+  if (path.startsWith("/knowledge-bases") || path.startsWith("/documents")) {
+    const user = currentUser();
+    // Mesma regra do backend: conhecimento é para administrador e gerente.
+    if (user.role === "agent") throw new ApiError(403, { code: "forbidden" });
+
+    if (route === "GET /knowledge-bases") return listBases();
+    if (route === "POST /knowledge-bases") return createBase(body as Parameters<typeof createBase>[0]);
+    if (route === "GET /documents") return listDocuments(query?.baseId ? String(query.baseId) : undefined);
+    if (route === "POST /documents") return uploadDocument(body as FormData, user.name);
+    if (route === "POST /documents/text") {
+      return createTextDocument(body as Parameters<typeof createTextDocument>[0], user.name);
+    }
+    const doc = path.match(/^\/documents\/([^/]+)(\/reprocess)?$/);
+    if (doc && method === "PATCH" && !doc[2]) {
+      return patchDocument(doc[1], body as Parameters<typeof patchDocument>[1], user.name);
+    }
+    if (doc && method === "POST" && doc[2]) return reprocessDocument(doc[1], user.name);
+  }
+
+  // ---------- equipe ----------
+  if (route === "GET /team/assignees") {
+    currentUser();
+    return mockAssignees;
+  }
+
+  // ---------- conversas ----------
+  if (route === "GET /conversations") {
+    const user = currentUser();
+    const filter = String(query?.filter ?? "all");
+    const canSeeAll = user.role !== "agent";
+    const visible = db.conversations.filter((c) => {
+      // Funcionário vê a fila e o que está com ele.
+      if (!canSeeAll && !(c.mode === "queue" || c.assignee?.id === user.id)) return false;
+      if (filter === "queue") return c.mode === "queue";
+      if (filter === "mine") return c.assignee?.id === user.id;
+      if (filter === "bot") return c.mode === "bot";
+      return true;
+    });
+    return clone(visible.map(summary)).sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+  }
+
+  const match = path.match(/^\/conversations\/([^/]+)(?:\/([a-z-]+))?$/);
+  if (match) {
+    const [, id, action] = match;
+    const user = currentUser();
+    const conversation = findConversation(db.conversations, id);
+
+    if (method === "GET" && !action) return clone(conversation);
+
+    if (method === "POST" && action === "handoff") {
+      if (conversation.mode !== "bot") throw new ApiError(409, { code: "invalid_state", message: "A conversa já está com a equipe." });
+      const input = body as HandoffInput;
+      const assignee =
+        input.assignTo === "queue"
+          ? null
+          : input.assignTo === "me"
+            ? { id: user.id, name: user.name }
+            : (mockAssignees.find((a) => a.id === input.assignTo) ?? null);
+      conversation.mode = assignee ? "human" : "queue";
+      conversation.assignee = assignee;
+      conversation.handoff = { origin: "manual", reason: input.reason, note: input.note || null, requestedBy: user.name, at: new Date().toISOString() };
+      push(conversation, {
+        author: "system",
+        text: `Transferida por ${user.name} · ${handoffReasonLabels[input.reason].toLowerCase()}${input.note ? ` · “${input.note}”` : ""}`,
+        authorName: null,
+        agentLabel: null,
+      });
+      if (input.notifyCustomer) {
+        push(conversation, { author: "bot", text: "Vou te passar para alguém da nossa equipe, já te respondem por aqui.", authorName: null, agentLabel: "Mensagem automática" });
+      }
+      return clone(conversation);
+    }
+
+    if (method === "POST" && action === "take-over") {
+      if (conversation.mode !== "queue") throw new ApiError(409, { code: "invalid_state", message: "Esta conversa não está na fila." });
+      conversation.mode = "human";
+      conversation.assignee = { id: user.id, name: user.name };
+      push(conversation, { author: "system", text: `${user.name} assumiu a conversa`, authorName: null, agentLabel: null });
+      return clone(conversation);
+    }
+
+    if (method === "POST" && action === "return-to-bot") {
+      conversation.mode = "bot";
+      conversation.assignee = null;
+      push(conversation, { author: "system", text: "Conversa devolvida ao bot", authorName: null, agentLabel: null });
+      return clone(conversation);
+    }
+
+    if (method === "POST" && action === "messages") {
+      if (conversation.mode !== "human" || conversation.assignee?.id !== user.id) {
+        throw new ApiError(409, { code: "not_assigned", message: "Assuma a conversa antes de responder." });
+      }
+      push(conversation, { author: "agent", text: (body as { text: string }).text, authorName: user.name, agentLabel: null });
+      return clone(conversation);
+    }
+  }
+
+  throw new ApiError(404, { code: "mock_route_not_found", message: `Rota simulada não existe: ${route}` });
+}

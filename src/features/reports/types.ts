@@ -1,0 +1,61 @@
+import { z } from "zod";
+
+import { channelSchema, handoffReasonSchema } from "@/features/conversations/types";
+
+/** Contratos do painel. Alinhados com o módulo reports do FastAPI. */
+
+export const periodSchema = z.enum(["today", "7d", "30d"]);
+export type Period = z.infer<typeof periodSchema>;
+
+/** Valor do período atual e do período anterior de mesmo tamanho, para a variação. */
+const metric = z.object({ value: z.number(), previous: z.number() });
+
+export const overviewSchema = z.object({
+  period: periodSchema,
+  generatedAt: z.iso.datetime(),
+  kpis: z.object({
+    conversations: metric,
+    /** 0 a 1: conversas encerradas sem transbordo. */
+    botResolutionRate: metric,
+    handoffs: metric.extend({ auto: z.number(), manual: z.number() }),
+    /** Mediana entre entrar na fila e alguém assumir, em segundos. */
+    medianTimeToAssumeSec: metric,
+    /** p95 da primeira resposta do bot, em milissegundos. */
+    p95FirstResponseMs: metric,
+    /** Execuções do agente que terminaram em erro (ferramenta, tempo ou limite de etapas). */
+    failedRuns: metric,
+  }),
+  /** Uma linha por dia (ou por hora, quando o período é "today"). */
+  timeline: z.array(z.object({ label: z.string(), botResolved: z.number(), handedOff: z.number() })),
+  handoffReasons: z.array(z.object({ reason: handoffReasonSchema, auto: z.number(), manual: z.number() })),
+  agents: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      version: z.string(),
+      conversations: z.number(),
+      resolutionRate: z.number(),
+      p50LatencyMs: z.number(),
+      p95LatencyMs: z.number(),
+      failures: z.number(),
+      tokens: z.number(),
+    }),
+  ),
+  knowledge: z.object({
+    topDocuments: z.array(z.object({ id: z.string(), title: z.string(), base: z.string(), citations: z.number() })),
+    /** Perguntas em que o bot não achou base e transferiu. São as lacunas do conhecimento. */
+    unanswered: z.array(z.object({ question: z.string(), count: z.number(), lastAt: z.iso.datetime() })),
+  }),
+  channels: z.array(z.object({ channel: channelSchema, conversations: z.number(), errors: z.number() })),
+});
+
+export const liveSchema = z.object({
+  inQueue: z.number(),
+  inProgress: z.number(),
+  botActive: z.number(),
+  longestWaitSec: z.number(),
+  updatedAt: z.iso.datetime(),
+});
+
+export type Overview = z.infer<typeof overviewSchema>;
+export type Live = z.infer<typeof liveSchema>;

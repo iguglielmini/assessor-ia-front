@@ -1,0 +1,157 @@
+import { z } from "zod";
+
+/**
+ * Contratos do multi-agente. Alinhados com o módulo agents/orchestration do FastAPI.
+ *
+ * Um ROTEADOR por empresa lê cada mensagem, detecta a(s) intenção(ões) e chama o(s)
+ * ESPECIALISTA(S) certos. Cada especialista responde só com as bases que pode consultar.
+ * Tudo é editado como rascunho e publicado junto, numa versão do conjunto.
+ */
+
+/** Situação de um item em relação à versão publicada. */
+export const publishStateSchema = z.enum(["new", "changed", "published"]);
+
+export const handoffRulesSchema = z.object({
+  /** Nenhum especialista achou base para responder. */
+  noAnswer: z.boolean(),
+  /** O cliente pediu para falar com uma pessoa. */
+  customerAsks: z.boolean(),
+  /** Quantas vezes seguidas o roteador pode não entender antes de transferir. 0 = desligado. */
+  misunderstandings: z.number().int().min(0).max(5),
+  /** Uma ferramenta falhou ou o limite de etapas/tempo foi atingido. */
+  toolFailure: z.boolean(),
+});
+
+export const routerConfigSchema = z.object({
+  /** Tom de voz e regras que valem para todos os agentes. */
+  guidelines: z.string(),
+  /** O que fazer quando nenhuma intenção passa da confiança mínima. */
+  fallback: z.enum(["ask", "handoff"]),
+  /** 0 a 1. Abaixo disso, a intenção é considerada incerta. */
+  confidenceThreshold: z.number().min(0.3).max(0.95),
+  /** Quantos especialistas podem responder a uma mesma mensagem (multi-intenção). */
+  maxIntentsPerMessage: z.number().int().min(1).max(3),
+  handoffRules: handoffRulesSchema,
+});
+
+export const specialistDraftSchema = z.object({
+  name: z.string(),
+  /** Quando o roteador deve chamar este agente. É o principal sinal para detectar a intenção. */
+  intent: z.string(),
+  /** Frases de clientes que caem nesta intenção. Ajudam o roteador a acertar. */
+  examples: z.array(z.string()),
+  instructions: z.string(),
+  baseIds: z.array(z.string()),
+  canHandoff: z.boolean(),
+  active: z.boolean(),
+});
+
+export const specialistSchema = specialistDraftSchema.extend({
+  id: z.string(),
+  state: publishStateSchema,
+  updatedAt: z.iso.datetime(),
+});
+
+export const agentsConfigSchema = z.object({
+  router: routerConfigSchema.extend({ state: publishStateSchema }),
+  specialists: z.array(specialistSchema),
+  /** Versão publicada do conjunto (roteador + especialistas). 0 = nada publicado ainda. */
+  publishedVersion: z.number(),
+  publishedAt: z.iso.datetime().nullable(),
+  publishedBy: z.string().nullable(),
+  pendingChanges: z.number(),
+});
+
+// ---------- simulador ----------
+
+export const testMessageSchema = z.object({
+  role: z.enum(["customer", "assistant"]),
+  text: z.string(),
+});
+
+export const intentDetectionSchema = z.object({
+  agentId: z.string(),
+  agentName: z.string(),
+  confidence: z.number(),
+  /** Passou da confiança mínima e foi chamado. */
+  selected: z.boolean(),
+});
+
+export const testReplySchema = z.object({
+  /** Uma parte por especialista chamado. Vazio quando o roteador perguntou ou transferiu. */
+  parts: z.array(
+    z.object({
+      agentId: z.string().nullable(),
+      agentName: z.string(),
+      text: z.string(),
+      sources: z.array(z.object({ title: z.string(), baseName: z.string() })),
+    }),
+  ),
+  trace: z.object({
+    intents: z.array(intentDetectionSchema),
+    outcome: z.enum(["answered", "asked", "handoff"]),
+    /** Motivo do transbordo, quando houve. */
+    handoffReason: z.string().nullable(),
+    steps: z.number(),
+    latencyMs: z.number(),
+  }),
+});
+
+export type PublishState = z.infer<typeof publishStateSchema>;
+export type HandoffRules = z.infer<typeof handoffRulesSchema>;
+export type RouterConfig = z.infer<typeof routerConfigSchema>;
+export type SpecialistDraft = z.infer<typeof specialistDraftSchema>;
+export type Specialist = z.infer<typeof specialistSchema>;
+export type AgentsConfig = z.infer<typeof agentsConfigSchema>;
+export type TestMessage = z.infer<typeof testMessageSchema>;
+export type TestReply = z.infer<typeof testReplySchema>;
+export type TestVersion = "draft" | "published";
+
+// ---------- formulários ----------
+
+export const specialistFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Dê um nome ao assistente.")
+    .max(40, "Use até 40 caracteres."),
+  intent: z
+    .string()
+    .trim()
+    .min(15, "Descreva em uma frase sobre o que ele atende.")
+    .max(300, "Use até 300 caracteres."),
+  /** Uma frase por linha no formulário. */
+  examples: z.string(),
+  instructions: z
+    .string()
+    .trim()
+    .min(20, "Escreva como ele deve responder.")
+    .max(4000, "Use até 4.000 caracteres."),
+  baseIds: z.array(z.string()),
+  canHandoff: z.boolean(),
+  active: z.boolean(),
+});
+
+export type SpecialistForm = z.infer<typeof specialistFormSchema>;
+
+export const routerFormSchema = routerConfigSchema.extend({
+  guidelines: z
+    .string()
+    .trim()
+    .min(10, "Escreva o tom de voz e as regras gerais.")
+    .max(2000, "Use até 2.000 caracteres."),
+});
+
+export type RouterForm = z.infer<typeof routerFormSchema>;
+
+export function examplesToText(examples: string[]) {
+  return examples.join("\n");
+}
+
+export function textToExamples(text: string) {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+}
