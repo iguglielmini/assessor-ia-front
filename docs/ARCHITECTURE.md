@@ -103,10 +103,11 @@ empresa cliente entra como **Gerente**. Telas por perfil:
 | Equipe | todos | gerentes e funcionários | |
 | Canais | ✓ | | |
 | Inteligência artificial (custo, provedores e modelos) | ✓ | | |
+| Configurações (nome da empresa e do assessor) | ✓ | | |
 
 | Permissão | Administrador | Gerente | Funcionário |
 |---|:-:|:-:|:-:|
-| channels:manage, usage:view, team:manage_admins | ✓ | | |
+| channels:manage, usage:view, company:manage, team:manage_admins | ✓ | | |
 | team:manage, agents:manage, knowledge:manage | ✓ | ✓ | |
 | conversations:view_all, conversations:assign | ✓ | ✓ | |
 | reports:view, knowledge:view, conversations:handle, agents:test | ✓ | ✓ | ✓ |
@@ -377,3 +378,19 @@ os componentes, só os hooks.
 
 - Se o Painel do funcionário deve mostrar os números da empresa inteira ou só os dele. Hoje mostra os da empresa.
 - Os componentes de `components/ui` foram escritos no formato do shadcn/ui. `npx shadcn add <componente>` funciona normalmente para adicionar outros.
+
+## Configurações
+
+`src/features/settings`, em `/configuracoes`, só para o administrador (`company:manage`).
+
+| Parte | Como funciona |
+|---|---|
+| Empresa | nome da empresa. Ao salvar, o nome muda na sessão em cache e o cartão da empresa no menu troca na hora |
+| Assessor | nome do assessor e link da política de privacidade (opcional). Os dois entram no aviso de privacidade da primeira mensagem ao cliente; a tela mostra a prévia enquanto a pessoa digita (`noticePreview`, mesmo texto do backend) e, depois de salvar, o texto que o backend devolveu |
+
+| Contrato | Uso |
+|---|---|
+| `PATCH /company` (`name`) | renomear a empresa; devolve a `Company` da sessão |
+| `GET /chat-settings` | `{assistantName, privacyPolicyUrl, privacyNotice}` |
+| `PUT /chat-settings` (`assistantName`, `privacyPolicyUrl`) | salvar; `422 invalid_assistant_name` ou `invalid_policy_url` |
+

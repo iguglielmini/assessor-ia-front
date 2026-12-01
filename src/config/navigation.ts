@@ -1,4 +1,14 @@
-import { BookOpen, Bot, LayoutDashboard, MessageSquare, Plug, Sparkles, Users, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  Bot,
+  LayoutDashboard,
+  MessageSquare,
+  Plug,
+  Settings,
+  Sparkles,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { Permission } from "@/lib/permissions";
 
@@ -21,4 +31,5 @@ export const companyNav: NavItem[] = [
   { href: routes.channels, label: "Canais", icon: Plug, permission: "channels:manage" },
   { href: routes.team, label: "Equipe", icon: Users, permission: "team:manage" },
   { href: routes.ai, label: "Inteligência artificial", icon: Sparkles, permission: "usage:view" },
+  { href: routes.settings, label: "Configurações", icon: Settings, permission: "company:manage" },
 ];

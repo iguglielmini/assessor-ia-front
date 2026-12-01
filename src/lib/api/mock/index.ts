@@ -33,6 +33,7 @@ import {
 } from "./channels";
 import { getAiConfig, getUsage, removeKey, saveBudget, saveKey, saveStage } from "./ai";
 import { mockLive, mockOverview } from "./reports";
+import { getChatSettings, renameCompany, saveChatSettings } from "./settings";
 import type { Period } from "@/features/reports/types";
 
 type MockArgs = {
@@ -105,6 +106,15 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     const user = currentUser();
     setOwnPassword(user, (body as { password: string }).password);
     return publicUser(user);
+  }
+
+  // ---------- configurações (só administrador) ----------
+  if (route === "PATCH /company" || path.startsWith("/chat-settings")) {
+    const user = currentUser();
+    if (!can(user.role, "company:manage")) throw new ApiError(403, { code: "forbidden" });
+    if (route === "PATCH /company") return renameCompany(body as { name: string });
+    if (route === "GET /chat-settings") return getChatSettings();
+    if (route === "PUT /chat-settings") return saveChatSettings(body as Parameters<typeof saveChatSettings>[0]);
   }
 
   // ---------- painel ----------

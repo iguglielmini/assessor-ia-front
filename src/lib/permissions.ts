@@ -21,6 +21,8 @@ export type Permission =
   | "channels:manage"
   /** Custo e consumo de IA por provedor e modelo (tela futura). */
   | "usage:view"
+  /** Nome da empresa e do assessor (tela Configurações). */
+  | "company:manage"
   | "agents:manage"
   | "agents:test"
   /** Consultar os documentos, sem mudar nada. */
@@ -38,6 +40,7 @@ const matrix: Record<Role, readonly Permission[]> = {
     "team:manage_admins",
     "channels:manage",
     "usage:view",
+    "company:manage",
     "agents:manage",
     "agents:test",
     "knowledge:view",

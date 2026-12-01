@@ -4,7 +4,14 @@ import { can, type Permission } from "@/lib/permissions";
 
 describe("permissões por perfil", () => {
   it("administrador tem acesso total", () => {
-    const all: Permission[] = ["channels:manage", "usage:view", "team:manage_admins", "agents:manage", "team:manage"];
+    const all: Permission[] = [
+      "channels:manage",
+      "usage:view",
+      "company:manage",
+      "team:manage_admins",
+      "agents:manage",
+      "team:manage",
+    ];
     for (const p of all) expect(can("admin", p)).toBe(true);
   });
 
@@ -17,6 +24,7 @@ describe("permissões por perfil", () => {
     expect(can("manager", "team:manage_admins")).toBe(false);
     expect(can("manager", "channels:manage")).toBe(false);
     expect(can("manager", "usage:view")).toBe(false);
+    expect(can("manager", "company:manage")).toBe(false);
   });
 
   it("funcionário: painel, conversas e conhecimento só para consulta", () => {
