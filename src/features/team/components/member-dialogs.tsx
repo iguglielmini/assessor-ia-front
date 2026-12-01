@@ -28,10 +28,13 @@ function useDialogMember(type: Exclude<TeamDialog["type"], "create">) {
   const dialog = useTeamUi((s) => s.dialog);
   const { data: members = [] } = useMembers();
   const memberId = dialog && dialog.type === type ? dialog.memberId : null;
-  return { member: members.find((m) => m.id === memberId) ?? null, members };
+  return { member: members.find((m) => m.id === memberId) ?? null };
 }
 
-/** A empresa nunca fica sem um administrador ativo (o backend também recusa). */
+/**
+ * A empresa nunca fica sem um administrador ativo. Quem decide é o backend (409 last_admin);
+ * esta checagem existe para a tela avisar antes, caso algum fluxo permita chegar nesse caso.
+ */
 export function isLastAdmin(member: Member, members: Member[]) {
   return member.role === "admin" && members.filter((m) => m.role === "admin" && m.status !== "disabled").length <= 1;
 }
@@ -47,18 +50,21 @@ export function MemberDialogs() {
 }
 
 function RoleDialog() {
-  const { member, members } = useDialogMember("role");
+  const { member } = useDialogMember("role");
   const close = useTeamUi((s) => s.close);
   return (
     <Dialog open={!!member} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="sm:max-w-xl">
-        {member && <RoleForm member={member} lastAdmin={isLastAdmin(member, members)} onClose={close} />}
-      </DialogContent>
+      <DialogContent className="sm:max-w-xl">{member && <RoleForm member={member} onClose={close} />}</DialogContent>
     </Dialog>
   );
 }
 
-function RoleForm({ member, lastAdmin, onClose }: { member: Member; lastAdmin: boolean; onClose: () => void }) {
+/**
+ * A regra de nunca deixar a empresa sem administrador ativo fica no backend (409 last_admin),
+ * e o erro aparece aqui. Pela tela ela nem chega a ser testada: só outro administrador
+ * ativo abre estas janelas para um administrador.
+ */
+function RoleForm({ member, onClose }: { member: Member; onClose: () => void }) {
   const update = useUpdateMember(member.id);
   const canManageAdmins = usePermission("team:manage_admins");
   const [role, setRole] = useState<Role>(member.role);
@@ -76,13 +82,8 @@ function RoleForm({ member, lastAdmin, onClose }: { member: Member; lastAdmin: b
         labelledBy="change-role-label"
         value={role}
         onChange={setRole}
-        disabledRoles={lastAdmin ? ["manager", "agent"] : canManageAdmins ? [] : ["admin"]}
+        disabledRoles={canManageAdmins ? [] : ["admin"]}
       />
-      {lastAdmin && (
-        <p className="rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning">
-          {member.name} é o único administrador. Cadastre ou promova outra pessoa antes de mudar este perfil.
-        </p>
-      )}
       {update.isError && (
         <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {errorMessage(update.error)}
@@ -178,18 +179,16 @@ function PasswordForm({ member, onClose }: { member: Member; onClose: () => void
 }
 
 function AccessDialog() {
-  const { member, members } = useDialogMember("access");
+  const { member } = useDialogMember("access");
   const close = useTeamUi((s) => s.close);
   return (
     <Dialog open={!!member} onOpenChange={(o) => !o && close()}>
-      <DialogContent>
-        {member && <AccessForm member={member} lastAdmin={isLastAdmin(member, members)} onClose={close} />}
-      </DialogContent>
+      <DialogContent>{member && <AccessForm member={member} onClose={close} />}</DialogContent>
     </Dialog>
   );
 }
 
-function AccessForm({ member, lastAdmin, onClose }: { member: Member; lastAdmin: boolean; onClose: () => void }) {
+function AccessForm({ member, onClose }: { member: Member; onClose: () => void }) {
   const update = useUpdateMember(member.id);
   const disabling = member.status !== "disabled";
 
@@ -205,11 +204,6 @@ function AccessForm({ member, lastAdmin, onClose }: { member: Member; lastAdmin:
             : "A pessoa volta a entrar com a senha que já tinha, no mesmo perfil de antes."}
         </DialogDescription>
       </DialogHeader>
-      {disabling && lastAdmin && (
-        <p className="rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning">
-          {member.name} é o único administrador e não pode ser desativado. Cadastre ou promova outra pessoa antes.
-        </p>
-      )}
       {update.isError && (
         <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {errorMessage(update.error)}
@@ -221,7 +215,7 @@ function AccessForm({ member, lastAdmin, onClose }: { member: Member; lastAdmin:
         </Button>
         <Button
           variant={disabling ? "destructive" : "default"}
-          disabled={(disabling && lastAdmin) || update.isPending}
+          disabled={update.isPending}
           onClick={() => update.mutate({ active: !disabling }, { onSuccess: onClose })}
         >
           {update.isPending ? "Salvando…" : disabling ? "Desativar acesso" : "Reativar acesso"}

@@ -36,7 +36,7 @@ O navegador nunca fala direto com o FastAPI. Ele chama `/api/*` no domínio do f
 | Dados do servidor | TanStack Query 5 | Cache, polling, mutations, estados de carregamento e erro |
 | Estado do cliente | Zustand 5 | Seleção, filtros, diálogos, rascunhos, menu no celular |
 | Formulários | react-hook-form + zod | Validação com os mesmos contratos da API |
-| Testes | Vitest + Testing Library | Regras de permissão, stores e API simulada |
+| Testes | Jest (via `next/jest`) + Testing Library + user-event | Telas inteiras contra a API simulada, regras, stores e cliente HTTP. Cobertura mínima de 90% |
 
 ## Pastas
 
@@ -131,7 +131,7 @@ funcionário abre em Conversas e os outros perfis no Painel.
 5. Monte os componentes em `features/<dominio>/components`, usando `components/ui`.
 6. Deixe a página em `app/` fina: `PageHeader`, `RequirePermission` e o componente da feature.
 7. Cubra estados de carregamento, vazio, erro e sem permissão.
-8. Escreva testes para regras e stores.
+8. Escreva o teste da tela (`tests/features/<feature>/*.test.tsx`, com `renderApp`) e das regras novas. `npm run test:coverage` precisa continuar acima de 90%.
 
 ## Particularidades do Next 16 neste projeto
 
@@ -341,6 +341,31 @@ resposta dos provedores (`usage_metadata` no LangChain). O front só lê agregad
 | `PUT /ai/providers/{provider}` (`key`), `DELETE /ai/providers/{provider}` | validar e salvar, ou remover, a chave |
 | `PUT /ai/stages/{stage}` (`modelId`, `fallbackModelId`) | modelo da etapa |
 | `PUT /ai/budget` (`monthlyLimit`, `onLimit: alert\|downgrade`) | orçamento |
+
+## Testes
+
+Os testes usam Jest (`jest.config.ts`, montado com `next/jest`) e ficam em `tests/`, espelhando
+`src/` (`tests/features/team/…` testa `src/features/team/…`). `npm test` roda tudo com cobertura,
+`npm run test:watch` fica observando, e a cobertura **falha abaixo de 90%** em statements,
+branches, functions ou lines. Fora da conta só ficam os componentes base de `components/ui`
+(formato do shadcn, sem regra de negócio).
+
+| Tipo | Como |
+|---|---|
+| Telas | `renderApp(<Pagina />, { as: "marina" })` (`tests/support/render.tsx`) renderiza a página real com o QueryClient do app, o Toaster e a sessão do usuário escolhido na API simulada. O teste clica e digita com `user-event`, como uma pessoa, e confere o que aparece na tela. Buscas por papel e nome acessível (`getByRole("button", { name: … })`), o que também garante a acessibilidade |
+| Falhas | `tests/app/error-states.test.tsx` faz a API falhar ao carregar cada tela e confere o "Tentar de novo"; `tests/app/mutation-errors.test.tsx` faz as gravações falharem e confere o erro no próprio formulário |
+| Regras e API simulada | testes de unidade em `tests/lib/api/mock`, `tests/lib/permissions*` e nos `types`/helpers de cada feature |
+| Cliente HTTP e proxy | `tests/lib/api/client*.test.ts` troca o `fetch` por um falso; `tests/proxy.test.ts` roda em ambiente node |
+
+Combinados que valem para todo teste novo:
+
+- **Globais explícitos.** `injectGlobals` está desligado, então `describe`, `it`, `expect` e `jest` vêm de `@jest/globals`.
+- **API simulada.** O `jest.setup.ts` deixa `NEXT_PUBLIC_API_MOCK=false` (cliente HTTP de verdade). Teste que renderiza tela começa com `import "@test/mock-api";` como **primeiro** import, porque `src/config/env.ts` lê a variável ao carregar.
+- **`jest.mock` não sobe para o topo.** Com `jest` importado de `@jest/globals`, o transformador do Next mantém o `jest.mock` onde ele está, depois dos imports. Quem depende do módulo trocado é carregado depois, com `jest.requireActual<typeof import("…")>("…")` (veja `tests/lib/query-client.test.ts`).
+- **Navegação.** `next/navigation` é trocado no setup por um roteador falso (`tests/support/navigation.ts`), que guarda as navegações para o teste conferir. O redirecionamento de página inteira passa por `src/lib/browser.ts`, que o teste troca por um `jest.fn`, porque o jsdom não navega.
+- **Arquivos `*.cases.test.ts`.** Complementam um teste de mesmo nome com casos de borda.
+
+A latência da API simulada é desligada quando `NODE_ENV=test`.
 
 ## Atualização em tempo real
 

@@ -4,6 +4,7 @@ import { env } from "@/config/env";
 import { routes } from "@/config/routes";
 
 import { ApiError, type ApiErrorBody } from "./errors";
+import { navigateTo } from "../browser";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -75,8 +76,7 @@ async function httpRequest(args: {
 function redirectToLogin() {
   const next = window.location.pathname + window.location.search;
   // Fora do React não há router. O recarregamento completo também limpa caches e stores da sessão vencida.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`${routes.login}?next=${encodeURIComponent(next)}`);
+  navigateTo(`${routes.login}?next=${encodeURIComponent(next)}`);
 }
 
 /** Atalhos usados pelos módulos de cada feature. */

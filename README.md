@@ -30,11 +30,8 @@ Para usar o FastAPI: `NEXT_PUBLIC_API_MOCK=false` e `API_URL=http://localhost:80
 | `npm run build` / `npm start` | Build e servidor de produção |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Gera os tipos de rota e roda o TypeScript |
-| `npm test` | Testes unitários com Jest e relatório de cobertura |
-
-Os testes unitários ficam em `tests/`, organizados por domínio e camada. `npm test` executa
-a suíte uma vez e mostra os percentuais de cobertura no terminal. O relatório HTML detalhado
-fica em `coverage/index.html`; `npm run test:watch` mantém o Jest em modo de observação. A
-pasta `coverage/` é gerada localmente e não é incluída no Git.
+| `npm test` | Testes com Jest, já com cobertura |
+| `npm run test:watch` | Testes em modo observação |
+| `npm run test:coverage` | Testes com cobertura (falha abaixo de 90%; relatório em `coverage/index.html`) |
 
 A arquitetura, as regras de estado e o passo a passo para criar uma tela nova estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

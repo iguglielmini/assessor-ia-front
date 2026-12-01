@@ -45,7 +45,9 @@ type MockArgs = {
 const SESSION_KEY = "assessoria.mock.session";
 const db = { conversations: seedConversations() };
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// Latência simulada, desligada nos testes para eles rodarem rápido.
+const delay = (ms: number) =>
+  process.env.NODE_ENV === "test" ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
 
 function currentUser() {
   const id = typeof window === "undefined" ? null : sessionStorage.getItem(SESSION_KEY);
@@ -58,7 +60,6 @@ function currentUser() {
 function publicUser({ password: _p, active: _a, lastLoginAt: _l, createdAt: _c, ...rest }: (typeof mockUsers)[number]) {
   return rest;
 }
-
 
 function findConversation(list: ConversationDetail[], id: string) {
   const conversation = list.find((c) => c.id === id);
@@ -86,7 +87,10 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     const user = mockUsers.find((u) => u.email === email.toLowerCase() && u.password === password);
     if (!user) throw new ApiError(401, { code: "invalid_credentials", message: "E-mail ou senha incorretos." });
     if (!user.active) {
-      throw new ApiError(403, { code: "account_disabled", message: "Seu acesso foi desativado. Fale com o administrador da sua empresa." });
+      throw new ApiError(403, {
+        code: "account_disabled",
+        message: "Seu acesso foi desativado. Fale com o administrador da sua empresa.",
+      });
     }
     user.lastLoginAt = new Date().toISOString();
     sessionStorage.setItem(SESSION_KEY, user.id);
@@ -198,7 +202,12 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
           if (c.assignee?.id === member.id && c.mode === "human") {
             c.mode = "queue";
             c.assignee = null;
-            push(c, { author: "system", text: `Voltou para a fila: o acesso de ${member.name} foi desativado`, authorName: null, agentLabel: null });
+            push(c, {
+              author: "system",
+              text: `Voltou para a fila: o acesso de ${member.name} foi desativado`,
+              authorName: null,
+              agentLabel: null,
+            });
           }
         }
       }
@@ -238,7 +247,8 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     if (method === "GET" && !action) return clone(conversation);
 
     if (method === "POST" && action === "handoff") {
-      if (conversation.mode !== "bot") throw new ApiError(409, { code: "invalid_state", message: "A conversa já está com a equipe." });
+      if (conversation.mode !== "bot")
+        throw new ApiError(409, { code: "invalid_state", message: "A conversa já está com a equipe." });
       const input = body as HandoffInput;
       const assignee =
         input.assignTo === "queue"
@@ -248,7 +258,13 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
             : (activeAssignees().find((a) => a.id === input.assignTo) ?? null);
       conversation.mode = assignee ? "human" : "queue";
       conversation.assignee = assignee;
-      conversation.handoff = { origin: "manual", reason: input.reason, note: input.note || null, requestedBy: user.name, at: new Date().toISOString() };
+      conversation.handoff = {
+        origin: "manual",
+        reason: input.reason,
+        note: input.note || null,
+        requestedBy: user.name,
+        at: new Date().toISOString(),
+      };
       push(conversation, {
         author: "system",
         text: `Transferida por ${user.name} · ${handoffReasonLabels[input.reason].toLowerCase()}${input.note ? ` · “${input.note}”` : ""}`,
@@ -256,16 +272,27 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
         agentLabel: null,
       });
       if (input.notifyCustomer) {
-        push(conversation, { author: "bot", text: "Vou te passar para alguém da nossa equipe, já te respondem por aqui.", authorName: null, agentLabel: "Mensagem automática" });
+        push(conversation, {
+          author: "bot",
+          text: "Vou te passar para alguém da nossa equipe, já te respondem por aqui.",
+          authorName: null,
+          agentLabel: "Mensagem automática",
+        });
       }
       return clone(conversation);
     }
 
     if (method === "POST" && action === "take-over") {
-      if (conversation.mode !== "queue") throw new ApiError(409, { code: "invalid_state", message: "Esta conversa não está na fila." });
+      if (conversation.mode !== "queue")
+        throw new ApiError(409, { code: "invalid_state", message: "Esta conversa não está na fila." });
       conversation.mode = "human";
       conversation.assignee = { id: user.id, name: user.name };
-      push(conversation, { author: "system", text: `${user.name} assumiu a conversa`, authorName: null, agentLabel: null });
+      push(conversation, {
+        author: "system",
+        text: `${user.name} assumiu a conversa`,
+        authorName: null,
+        agentLabel: null,
+      });
       return clone(conversation);
     }
 
@@ -280,7 +307,12 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
       if (conversation.mode !== "human" || conversation.assignee?.id !== user.id) {
         throw new ApiError(409, { code: "not_assigned", message: "Assuma a conversa antes de responder." });
       }
-      push(conversation, { author: "agent", text: (body as { text: string }).text, authorName: user.name, agentLabel: null });
+      push(conversation, {
+        author: "agent",
+        text: (body as { text: string }).text,
+        authorName: user.name,
+        agentLabel: null,
+      });
       return clone(conversation);
     }
   }

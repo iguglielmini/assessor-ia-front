@@ -18,19 +18,19 @@ export const statusBadge: Record<MemberStatus, BadgeVariant> = {
 /** O que cada perfil faz, em linguagem do dia a dia. Usado na escolha do perfil e no guia. */
 export const roleDescriptions: Record<Role, { summary: string; can: string[] }> = {
   admin: {
-    summary: "Configura tudo e cuida da equipe.",
-    can: ["Tudo que o gerente faz", "Agentes, canais e equipe", "Colocar mudanças dos agentes no ar"],
+    summary: "Acesso total, inclusive canais, IA e outros administradores.",
+    can: [
+      "Tudo que o gerente faz",
+      "Canais e inteligência artificial (custo e modelos)",
+      "Cadastrar e alterar administradores",
+    ],
   },
   manager: {
-    summary: "Acompanha o atendimento e mantém o conhecimento.",
-    can: [
-      "Painel com os números",
-      "Todas as conversas e distribuir para a equipe",
-      "Conhecimento (documentos e textos)",
-    ],
+    summary: "Toca o dia a dia: atendimento, conhecimento, agentes e equipe.",
+    can: ["Painel e todas as conversas", "Conhecimento e agentes", "Equipe (gerentes e funcionários)"],
   },
   agent: {
     summary: "Atende os clientes que passam para a equipe.",
-    can: ["Fila e conversas que assumiu", "Responder clientes pelo painel", "Testar os agentes"],
+    can: ["Painel", "Fila e conversas que assumiu", "Consultar o conhecimento"],
   },
 };

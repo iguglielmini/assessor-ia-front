@@ -23,13 +23,15 @@ export function DocumentsTable() {
   const selectedId = useKnowledgeUi((s) => s.selectedDocId);
   const selectDoc = useKnowledgeUi((s) => s.selectDoc);
   const openAdd = useKnowledgeUi((s) => s.openAdd);
-  const { data, isPending, isError, refetch } = useDocuments(baseId);
+  const { data, isPending, isError, isFetching, refetch } = useDocuments(baseId);
 
   // Abre o primeiro documento quando nada está selecionado (ou o selecionado sumiu do filtro).
+  // Espera a lista recarregar: logo depois de enviar, o documento novo já está selecionado,
+  // mas ainda não chegou na lista, e não pode ser trocado pelo primeiro.
   useEffect(() => {
-    if (!data?.length) return;
+    if (!data?.length || isFetching) return;
     if (!selectedId || !data.some((d) => d.id === selectedId)) selectDoc(data[0].id);
-  }, [data, selectedId, selectDoc]);
+  }, [data, isFetching, selectedId, selectDoc]);
 
   if (isPending) {
     return (
