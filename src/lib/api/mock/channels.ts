@@ -30,7 +30,7 @@ function seed(): State {
         status: "connected",
         botUsername: "AuroraCalcadosBot",
         botName: "Aurora Calçados",
-        tokenMasked: "••••••:AAH3k",
+        tokenMasked: "••••••H3kq",
         webhookRegistered: true,
         lastEventAt: ago(2),
         errorMessage: null,
@@ -113,12 +113,12 @@ export function connectTelegram(body: { token: string }) {
   state.channels.telegram = {
     status: "connected",
     ...bot,
-    tokenMasked: `••••••:${token.slice(-5)}`,
+    tokenMasked: `••••••${token.slice(-4)}`,
     webhookRegistered: true,
     lastEventAt: null,
     errorMessage: null,
   };
-  log("telegram", "connected", `Bot @${bot.botUsername} conectado e webhook registrado`);
+  log("telegram", "connected", `Bot @${bot.botUsername} conectado`);
   return getChannels();
 }
 

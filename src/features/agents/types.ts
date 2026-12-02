@@ -23,7 +23,7 @@ export const handoffRulesSchema = z.object({
 });
 
 export const routerConfigSchema = z.object({
-  /** Tom de voz e regras que valem para todos os agentes. */
+  /** Regras de conduta: valem para todos os assistentes e vão inteiras em cada resposta. */
   guidelines: z.string(),
   /** O que fazer quando nenhuma intenção passa da confiança mínima. */
   fallback: z.enum(["ask", "handoff"]),
@@ -32,6 +32,8 @@ export const routerConfigSchema = z.object({
   /** Quantos especialistas podem responder a uma mesma mensagem (multi-intenção). */
   maxIntentsPerMessage: z.number().int().min(1).max(3),
   handoffRules: handoffRulesSchema,
+  /** Antes de enviar, um passo confere cada resposta contra as regras de conduta. */
+  reviewAnswers: z.boolean(),
 });
 
 export const specialistDraftSchema = z.object({
@@ -89,7 +91,8 @@ export const testReplySchema = z.object({
   ),
   trace: z.object({
     intents: z.array(intentDetectionSchema),
-    outcome: z.enum(["answered", "asked", "handoff"]),
+    /** greeted: cumprimento, agradecimento ou despedida, que a própria recepção responde. */
+    outcome: z.enum(["answered", "asked", "handoff", "greeted"]),
     /** Motivo do transbordo, quando houve. */
     handoffReason: z.string().nullable(),
     steps: z.number(),
@@ -114,11 +117,15 @@ export const specialistFormSchema = z.object({
   intent: z
     .string()
     .trim()
-    .min(15, "Descreva em uma frase sobre o que ele atende.")
+    .min(15, "Descreva em uma frase sobre o que ele atende (ou use Sugerir com IA).")
     .max(300, "Use até 300 caracteres."),
   /** Uma frase por linha no formulário. */
   examples: z.string(),
-  instructions: z.string().trim().min(20, "Escreva como ele deve responder.").max(4000, "Use até 4.000 caracteres."),
+  instructions: z
+    .string()
+    .trim()
+    .min(20, "Escreva como ele deve agir com o cliente.")
+    .max(4000, "Use até 4.000 caracteres."),
   baseIds: z.array(z.string()),
   canHandoff: z.boolean(),
   active: z.boolean(),
@@ -130,9 +137,17 @@ export const routerFormSchema = routerConfigSchema.extend({
   guidelines: z
     .string()
     .trim()
-    .min(10, "Escreva o tom de voz e as regras gerais.")
-    .max(2000, "Use até 2.000 caracteres."),
+    .min(10, "Escreva as regras de conduta do atendimento.")
+    .max(6000, "Use até 6.000 caracteres."),
 });
+
+/** O que a IA sugere a partir dos documentos das bases escolhidas. */
+export const suggestionSchema = z.object({
+  intent: z.string(),
+  examples: z.array(z.string()),
+});
+
+export type Suggestion = z.infer<typeof suggestionSchema>;
 
 export type RouterForm = z.infer<typeof routerFormSchema>;
 

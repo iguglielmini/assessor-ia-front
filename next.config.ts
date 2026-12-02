@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
     // não têm o que pré-renderizar no servidor. A validação de navegação instantânea só roda
     // nos segmentos que declararem `export const instant` explicitamente.
     instantInsights: { validationLevel: "manual-warning" },
+    // Com proxy.ts, o Next limita o corpo dos pedidos a 10 MB. O upload de conhecimento aceita até 20 MB.
+    proxyClientMaxBodySize: "21mb",
   },
   async redirects() {
     // A raiz só leva para a caixa de conversas. Feito aqui, sem renderizar página nenhuma.

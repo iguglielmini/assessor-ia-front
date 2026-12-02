@@ -24,7 +24,6 @@ import type { AgentsConfig } from "../types";
 export function PublishBar({ config }: { config: AgentsConfig }) {
   const open = useAgentsUi((s) => s.publishOpen);
   const setOpen = useAgentsUi((s) => s.setPublishOpen);
-  const dirty = useAgentsUi((s) => s.dirty);
   const publish = usePublish();
 
   const pending = [
@@ -78,11 +77,6 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
               </li>
             ))}
           </ul>
-          {dirty && (
-            <p className="rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning">
-              O bloco aberto tem alterações não salvas. Elas não vão para o ar.
-            </p>
-          )}
           {publish.error && (
             <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
               {errorMessage(publish.error)}

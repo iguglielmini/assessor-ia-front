@@ -1,32 +1,25 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useAgentsConfig } from "../hooks";
 import { useAgentsUi } from "../store";
-import { AgentPanel } from "./agent-panel";
 import { FlowMap } from "./flow-map";
 import { PublishBar } from "./publish-bar";
+import { SummaryDialog } from "./summary-dialog";
+import { TestPanel } from "./test-panel";
 
+/**
+ * Tela de Agentes: o fluxograma ocupa a largura toda. Clicar num bloco abre o resumo dele (modal);
+ * editar leva para uma tela própria. O painel ao lado só aparece para testar uma mensagem.
+ */
 export function AgentsView() {
   const { data: config, isPending, isError, refetch } = useAgentsConfig();
-  const panelOpen = useAgentsUi((s) => s.panelOpen);
+  const testOpen = useAgentsUi((s) => s.testOpen);
 
   if (isPending) {
-    return (
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" aria-busy="true">
-        <Skeleton className="h-[520px] rounded-xl" />
-      </div>
-    );
+    return <Skeleton className="h-[520px] rounded-xl" aria-busy="true" />;
   }
 
   if (isError || !config) {
@@ -43,44 +36,15 @@ export function AgentsView() {
   return (
     <div className="flex flex-col gap-5">
       <PublishBar config={config} />
-
-      {/* O fluxograma ocupa a largura toda. O painel só aparece quando a pessoa abre um bloco ou o teste. */}
       <div
         className={
-          panelOpen ? "grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "grid items-start gap-5"
+          testOpen ? "grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "grid gap-5"
         }
       >
         <FlowMap config={config} />
-        {panelOpen && <AgentPanel config={config} />}
+        {testOpen && <TestPanel config={config} />}
       </div>
-
-      <DiscardDialog />
+      <SummaryDialog config={config} />
     </div>
-  );
-}
-
-/** Confirma antes de trocar de item com alterações não salvas. */
-function DiscardDialog() {
-  const pending = useAgentsUi((s) => s.pending);
-  const confirm = useAgentsUi((s) => s.confirmDiscard);
-  const cancel = useAgentsUi((s) => s.cancelDiscard);
-
-  return (
-    <Dialog open={!!pending} onOpenChange={(open) => !open && cancel()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Descartar alterações?</DialogTitle>
-          <DialogDescription>O que você mudou neste bloco ainda não foi salvo e vai se perder.</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={cancel}>
-            Continuar editando
-          </Button>
-          <Button variant="destructive" onClick={confirm}>
-            Descartar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

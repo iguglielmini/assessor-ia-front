@@ -27,7 +27,7 @@ describe("describeTrace", () => {
         intents: [intent("a", "Vendas", true), intent("b", "Trocas", true), intent("c", "Entregas", false)],
       }),
     );
-    expect(text).toBe("Entendi 2 assuntos. Responderam Vendas e Trocas.");
+    expect(text).toBe("Entendi 2 assuntos. Juntei o que Vendas e Trocas encontraram numa resposta só.");
   });
 
   it("explica quando perguntou ao cliente", () => {

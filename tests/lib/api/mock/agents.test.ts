@@ -30,17 +30,23 @@ describe("multi-agente na API simulada", () => {
     expect(exchange.parts.map((p) => p.agentName)).toEqual(["Trocas e devoluções"]);
   });
 
-  it("chama dois especialistas quando a mensagem tem duas intenções", async () => {
+  it("chama dois especialistas e junta numa resposta só", async () => {
     const reply = await ask("Quanto custa o Trilha Pro e posso trocar o tamanho depois?");
-    expect(reply.parts.map((p) => p.agentName).sort()).toEqual(["Trocas e devoluções", "Vendas"]);
+    const selected = reply.trace.intents.filter((i) => i.selected).map((i) => i.agentName);
+    expect(selected.sort()).toEqual(["Trocas e devoluções", "Vendas"]);
+    // Um balão só, assinado pelos dois, com uma parte de cada assunto.
+    expect(reply.parts).toHaveLength(1);
+    expect(reply.parts[0].agentId).toBeNull();
+    expect(reply.parts[0].agentName).toMatch(/^(Vendas \+ Trocas e devoluções|Trocas e devoluções \+ Vendas)$/);
+    expect(reply.parts[0].text.split("\n\n")).toHaveLength(2);
     expect(reply.trace.outcome).toBe("answered");
   });
 
   it("pergunta quando não entende e transfere na segunda vez", async () => {
-    const first = await ask("bom dia, tudo certo?");
+    const first = await ask("queria saber uma coisa");
     expect(first.trace.outcome).toBe("asked");
     const second = await ask("hmm sei lá", [
-      { role: "customer", text: "bom dia, tudo certo?" },
+      { role: "customer", text: "queria saber uma coisa" },
       { role: "assistant", text: first.parts[0].text },
     ]);
     expect(second.trace.outcome).toBe("handoff");

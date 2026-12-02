@@ -1,11 +1,13 @@
 "use client";
 
-import { CircleAlert, DoorOpen, FlaskConical, HelpCircle, Plus, Search, Users } from "lucide-react";
+import { CircleAlert, DoorOpen, FlaskConical, HelpCircle, Plus, Search, ShieldCheck, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 
 import { publishStateBadge, publishStateLabels } from "../constants";
@@ -17,14 +19,16 @@ import type { AgentsConfig, Specialist } from "../types";
 const SEARCH_FROM = 7;
 
 /**
- * Fluxograma em três camadas fixas: Recepção, assistentes e o que acontece quando não dá para
- * responder. Todo assistente se liga só à recepção, então não desenhamos uma seta por assistente:
- * a grade cresce sem virar um emaranhado. O caminho do último teste fica em destaque.
+ * Fluxograma em camadas fixas: regras de conduta (valem para tudo), recepção, assistentes e o que
+ * acontece quando não dá para responder. Todo assistente se liga só à recepção, então não
+ * desenhamos uma seta por assistente: a grade cresce sem virar um emaranhado. Clicar num bloco abre
+ * o resumo dele; o caminho do último teste fica em destaque.
  */
 export function FlowMap({ config }: { config: AgentsConfig }) {
-  const selection = useAgentsUi((s) => s.selection);
-  const requestSelect = useAgentsUi((s) => s.requestSelect);
+  const selection = useAgentsUi((s) => s.summary);
+  const requestSelect = useAgentsUi((s) => s.openSummary);
   const openTest = useAgentsUi((s) => s.openTest);
+  const navigate = useRouter();
   const messages = useAgentsUi((s) => s.simMessages);
   const [query, setQuery] = useState("");
 
@@ -51,7 +55,7 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
           <h2 id="flow-title" className="text-base font-semibold">
             Como o atendimento funciona
           </h2>
-          <p className="text-xs text-muted-foreground">Clique em um bloco para ver e ajustar.</p>
+          <p className="text-xs text-muted-foreground">Clique em um bloco para ver como ele está e editar.</p>
         </div>
         <Button variant="outline" size="sm" onClick={openTest}>
           <FlaskConical aria-hidden="true" />
@@ -67,6 +71,26 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
       )}
 
       <ol aria-label="Etapas do atendimento" className="flex flex-col items-stretch">
+        <li className="flex justify-center">
+          <FlowNode
+            className="w-full max-w-md"
+            selected={is({ kind: "rules" })}
+            passed={!!path}
+            onClick={() => requestSelect({ kind: "rules" })}
+            icon={<ShieldCheck aria-hidden="true" className="size-4" />}
+            title="Regras de conduta"
+            subtitle={firstLine(router.guidelines)}
+            state={router.state}
+            footer={
+              <span className="text-xs text-muted-foreground">
+                {router.reviewAnswers ? "Revisão das respostas ligada" : "Revisão das respostas desligada"}
+              </span>
+            }
+          />
+        </li>
+
+        <Connector passed={!!path} />
+
         <li className="flex justify-center">
           <FlowNode
             className="w-full max-w-xs"
@@ -127,12 +151,8 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
                 <li className="flex">
                   <button
                     type="button"
-                    onClick={() => requestSelect({ kind: "new" })}
-                    aria-current={is({ kind: "new" }) ? "true" : undefined}
-                    className={cn(
-                      "flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none",
-                      is({ kind: "new" }) && "border-primary bg-accent text-foreground",
-                    )}
+                    onClick={() => navigate.push(routes.agentNew)}
+                    className="flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
                   >
                     <Plus aria-hidden="true" className="size-4" />
                     Novo assistente
@@ -146,7 +166,7 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
           </div>
         </li>
 
-        <Connector passed={!!path && path.outcome !== "answered"} />
+        <Connector passed={path?.outcome === "asked" || path?.outcome === "handoff"} />
 
         <li>
           <div className="flex flex-col gap-3 rounded-xl border border-dashed p-3">
@@ -293,6 +313,16 @@ function Connector({ passed }: { passed: boolean }) {
         )}
       />
     </li>
+  );
+}
+
+/** Primeira linha das regras, para o bloco do fluxograma. */
+function firstLine(text: string) {
+  return (
+    text
+      .split("\n")
+      .find((line) => line.trim())
+      ?.trim() ?? ""
   );
 }
 

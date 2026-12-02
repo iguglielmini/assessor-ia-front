@@ -74,7 +74,7 @@ function TelegramConnected({ channel }: { channel: TelegramChannel }) {
           },
           {
             label: "Recebendo mensagens",
-            value: channel.webhookRegistered ? "Sim, com verificação de segurança" : "Não",
+            value: channel.webhookRegistered ? "Sim" : "Não",
           },
           {
             label: "Última mensagem",
@@ -113,7 +113,7 @@ function TelegramConnected({ channel }: { channel: TelegramChannel }) {
   );
 }
 
-/** Conectar em três passos: criar o bot, colar e validar o token, conectar (registra o webhook). */
+/** Conectar em três passos: criar o bot, colar e validar o token, conectar (o AssessorIA passa a ler as mensagens). */
 function TelegramSetup({ onDone }: { onDone: () => void }) {
   const validate = useValidateTelegram();
   const connect = useConnectTelegram();

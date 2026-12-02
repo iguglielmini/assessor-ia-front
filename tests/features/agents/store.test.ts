@@ -1,43 +1,28 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
-import { useAgentsUi, type Selection } from "@/features/agents/store";
+import { useAgentsUi } from "@/features/agents/store";
 
-describe("estado do painel de agentes", () => {
+describe("estado da tela de agentes", () => {
   beforeEach(() => useAgentsUi.getState().reset());
 
-  it("pede confirmação antes de trocar de editor com alterações não salvas", () => {
-    const first: Selection = { kind: "agent", id: "agent-1" };
-    const next: Selection = { kind: "router" };
+  it("abre e fecha o resumo de um bloco; testar fecha o resumo", () => {
     const ui = useAgentsUi.getState();
-    ui.select(first);
-    ui.setDirty(true);
-    ui.requestSelect(next);
-
-    expect(useAgentsUi.getState().selection).toEqual(first);
-    expect(useAgentsUi.getState().pending).toEqual({ type: "select", selection: next });
-    useAgentsUi.getState().confirmDiscard();
-    expect(useAgentsUi.getState().selection).toEqual(next);
-    expect(useAgentsUi.getState().dirty).toBe(false);
-  });
-
-  it("mantém o editor quando a pessoa cancela o descarte", () => {
-    const selection: Selection = { kind: "router" };
-    const ui = useAgentsUi.getState();
-    ui.select(selection);
-    ui.setDirty(true);
-    ui.requestClose();
-    ui.cancelDiscard();
-
-    expect(useAgentsUi.getState().selection).toEqual(selection);
-    expect(useAgentsUi.getState().panelOpen).toBe(true);
-    expect(useAgentsUi.getState().dirty).toBe(true);
+    ui.openSummary({ kind: "agent", id: "a_vendas" });
+    expect(useAgentsUi.getState().summary).toEqual({ kind: "agent", id: "a_vendas" });
+    useAgentsUi.getState().openTest();
+    expect(useAgentsUi.getState().summary).toBeNull();
+    expect(useAgentsUi.getState().testOpen).toBe(true);
+    useAgentsUi.getState().closeTest();
+    expect(useAgentsUi.getState().testOpen).toBe(false);
+    useAgentsUi.getState().openSummary({ kind: "rules" });
+    useAgentsUi.getState().closeSummary();
+    expect(useAgentsUi.getState().summary).toBeNull();
   });
 
   it("trocar a versão do simulador inicia uma conversa limpa", () => {
     const ui = useAgentsUi.getState();
     ui.addSimMessage({ role: "customer", text: "Oi" });
     ui.setSimVersion("published");
-
     expect(useAgentsUi.getState().simVersion).toBe("published");
     expect(useAgentsUi.getState().simMessages).toEqual([]);
   });

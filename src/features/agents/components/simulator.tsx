@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RichText } from "@/components/ui/rich-text";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
-import { outcomeLabels, simulatorSuggestions } from "../constants";
+import { outcomeLabels } from "../constants";
 import { useTestMessage } from "../hooks";
 import { useAgentsUi, type SimMessage } from "../store";
 import { describeTrace } from "../test-path";
@@ -20,7 +21,16 @@ import type { TestMessage, TestReply } from "../types";
  * Os números (certeza de cada assistente) ficam em "Ver detalhes". O caminho da última mensagem
  * acende no fluxograma. Mantém o histórico, então dá para passar por vários assuntos.
  */
-export function Simulator({ threshold, hasPublished }: { threshold: number; hasPublished: boolean }) {
+export function Simulator({
+  threshold,
+  hasPublished,
+  suggestions,
+}: {
+  threshold: number;
+  hasPublished: boolean;
+  /** Mensagens prontas para clicar: as perguntas de exemplo dos próprios assistentes. */
+  suggestions: string[];
+}) {
   const version = useAgentsUi((s) => s.simVersion);
   const setVersion = useAgentsUi((s) => s.setSimVersion);
   const messages = useAgentsUi((s) => s.simMessages);
@@ -51,7 +61,7 @@ export function Simulator({ threshold, hasPublished }: { threshold: number; hasP
   }
 
   return (
-    <div className="flex h-[min(640px,calc(100dvh-14rem))] min-h-[420px] flex-col overflow-hidden rounded-lg border">
+    <div className="flex h-[min(640px,calc(100dvh-14rem))] min-h-[420px] flex-col overflow-hidden rounded-lg border xl:h-auto xl:min-h-96 xl:flex-1">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
         <span className="text-xs text-muted-foreground">Testar com</span>
         <div className="flex items-center gap-1.5">
@@ -92,7 +102,7 @@ export function Simulator({ threshold, hasPublished }: { threshold: number; hasP
               dois assuntos.
             </p>
             <div className="flex flex-wrap gap-2">
-              {simulatorSuggestions.map((s) => (
+              {suggestions.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -169,7 +179,7 @@ function Message({ message, threshold }: { message: SimMessage; threshold: numbe
       {parts.map((part, i) => (
         <div key={i} className="flex flex-col gap-1.5 rounded-2xl rounded-bl-sm border bg-card px-3.5 py-2.5">
           <span className="text-xs font-semibold text-primary">{part.agentName}</span>
-          <p className="text-sm leading-relaxed">{part.text}</p>
+          <RichText text={part.text} className="text-sm leading-relaxed" />
           {part.sources.length > 0 && (
             <p className="text-xs text-muted-foreground">
               Fonte: {part.sources.map((s) => `${s.title} (${s.baseName})`).join(", ")}

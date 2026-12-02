@@ -95,8 +95,7 @@ describe("tela de Canais", () => {
     const { user } = await renderApp(<ChannelsPage />, { as: "admin" });
     const internal = await screen.findByRole("region", { name: "Chat interno" });
     await user.click(within(internal).getByRole("link", { name: "Abrir chat de teste" }));
-    await waitFor(() => expect(useAgentsUi.getState().panelTab).toBe("test"));
-    expect(useAgentsUi.getState().panelOpen).toBe(true);
+    await waitFor(() => expect(useAgentsUi.getState().testOpen).toBe(true));
   });
 
   it("gerente não vê canais", async () => {

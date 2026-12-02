@@ -73,6 +73,14 @@ describe("tela de Conhecimento", () => {
     await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
     expect(within(dialog).getByText("Escolha em qual base o arquivo entra.")).toBeInTheDocument();
 
+    // Digitou o nome da base nova mas não criou: o erro aparece e diz o que falta.
+    await user.click(within(dialog).getByRole("button", { name: "Nova base" }));
+    await user.type(within(dialog).getByLabelText("Base"), "Manual SAR 2026");
+    await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
+    expect(within(dialog).getByText(/Clique em “Criar” para criar a base antes de enviar/)).toBeInTheDocument();
+    // O primeiro Cancelar é o da base nova; o segundo, o do formulário.
+    await user.click(within(dialog).getAllByRole("button", { name: "Cancelar" })[0]);
+
     await chooseOption(user, within(dialog).getByRole("combobox"), "Manual de produtos");
     await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

@@ -28,7 +28,7 @@ describe("Telegram", () => {
     disconnect("telegram");
     const channels = connectTelegram({ token: TOKEN });
     expect(channels.telegram.status).toBe("connected");
-    expect(channels.telegram.tokenMasked).toBe("••••••:z0123");
+    expect(channels.telegram.tokenMasked).toBe("••••••0123");
     expect(JSON.stringify(channels)).not.toContain(TOKEN);
     expect(listEvents(1)[0].kind).toBe("connected");
   });

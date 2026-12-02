@@ -26,7 +26,7 @@ export function useSaveRouter() {
     mutationFn: (router: RouterConfig) => agentsApi.saveRouter(router),
     onSuccess: (config) => {
       queryClient.setQueryData<AgentsConfig>(agentKeys.config(), config);
-      toast.success("Roteador salvo como rascunho.");
+      toast.success("Salvo como rascunho. Coloque no ar para valer no atendimento.");
     },
   });
 }
@@ -65,6 +65,10 @@ export function usePublish() {
       toast.success(`Versão ${config.publishedVersion} publicada. O atendimento já usa os agentes novos.`);
     },
   });
+}
+
+export function useSuggest() {
+  return useMutation({ meta: { inlineError: true }, mutationFn: agentsApi.suggest });
 }
 
 export function useTestMessage() {

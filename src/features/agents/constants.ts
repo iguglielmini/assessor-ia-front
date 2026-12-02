@@ -18,13 +18,18 @@ export const outcomeLabels = {
   answered: "Respondido",
   asked: "Perguntou ao cliente",
   handoff: "Passou para a equipe",
+  greeted: "Recepção respondeu",
 } as const;
 
-/** Mensagens de exemplo no simulador, incluindo uma com dois assuntos. */
-export const simulatorSuggestions = [
-  "Quanto custa o Trilha Pro?",
-  "Quero trocar o tamanho",
-  "Quanto custa e posso trocar depois?",
-  "Qual o frete para João Pessoa?",
-  "Quero falar com uma pessoa",
-];
+/**
+ * Mensagens de exemplo no simulador: as perguntas de exemplo dos próprios assistentes ativos (uma de
+ * cada, até quatro), mais um cumprimento e um pedido de pessoa.
+ */
+export function simulatorSuggestions(specialists: { active: boolean; examples: string[] }[]) {
+  const fromAgents = specialists
+    .filter((s) => s.active)
+    .map((s) => s.examples[0])
+    .filter((e): e is string => !!e)
+    .slice(0, 4);
+  return [...new Set(["Oi, tudo bem?", ...fromAgents, "Quero falar com uma pessoa"])];
+}

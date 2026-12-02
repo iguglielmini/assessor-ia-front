@@ -44,7 +44,10 @@ describe("rotas da API simulada", () => {
       notifyCustomer: true,
     })) as { mode: string; assignee: { name: string }; messages: { text: string }[] };
     expect(toCarlos).toMatchObject({ mode: "human", assignee: { name: "Carlos Nunes" } });
-    expect(toCarlos.messages.at(-1)?.text).toMatch(/Vou te passar/);
+    expect(toCarlos.messages.slice(-2).map((m) => m.text)).toEqual([
+      "Vou te passar para alguém da nossa equipe, já te respondem por aqui.",
+      "Oi! Aqui é Carlos, da equipe de atendimento. A partir de agora eu sigo com você por aqui.",
+    ]);
     await expect(
       post(`/conversations/${first.id}/handoff`, { reason: "other", assignTo: "queue" }),
     ).rejects.toMatchObject({ status: 409 });
@@ -61,6 +64,22 @@ describe("rotas da API simulada", () => {
       expect(toMe.assignee.name).toBe("Marina Souza");
       expect(((await get("/conversations", { filter: "mine" })) as unknown[]).length).toBeGreaterThan(0);
     }
+  });
+
+  it("ao assumir, apresenta quem atende; ao devolver, o bot volta se apresentando", async () => {
+    await loginAs("carlos");
+    type Detail = { messages: { author: string; text: string; authorName: string | null }[] };
+    const taken = (await post("/conversations/c_larissa/take-over")) as Detail;
+    expect(taken.messages.at(-1)).toMatchObject({
+      author: "agent",
+      authorName: "Carlos Nunes",
+      text: "Oi! Aqui é Carlos, da equipe de atendimento. A partir de agora eu sigo com você por aqui.",
+    });
+    const back = (await post("/conversations/c_larissa/return-to-bot")) as Detail;
+    expect(back.messages.at(-1)).toMatchObject({
+      author: "bot",
+      text: "Opa, Bidu de volta por aqui! Vamos lá: no que mais posso te ajudar?",
+    });
   });
 
   it("rotas de canais, IA e equipe com valores padrão", async () => {

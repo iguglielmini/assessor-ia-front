@@ -38,6 +38,7 @@ describe("contratos dos agentes", () => {
       fallback: "ask",
       confidenceThreshold: 0.6,
       maxIntentsPerMessage: 2,
+      reviewAnswers: true,
       handoffRules: { noAnswer: true, customerAsks: true, misunderstandings: 2, toolFailure: true },
     };
     expect(routerFormSchema.safeParse(router).success).toBe(true);

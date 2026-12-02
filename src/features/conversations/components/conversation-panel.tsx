@@ -26,11 +26,11 @@ export function ConversationPanel() {
   if (!selectedId) {
     return <EmptyState icon={MessagesSquare} title="Escolha uma conversa" description="Ela aparece aqui com o histórico." />;
   }
-  if (isPending) return <Skeleton className="min-h-[560px] rounded-xl" />;
+  if (isPending) return <Skeleton className="h-[70dvh] min-h-[420px] rounded-xl lg:h-full lg:min-h-0" />;
   if (isError || !data) return <EmptyState title="Não foi possível abrir esta conversa" />;
 
   return (
-    <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_280px]">
+    <div className="flex min-h-0 min-w-0 flex-col gap-4 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-rows-[minmax(0,1fr)]">
       <Thread conversation={data} />
       <Details conversation={data} />
       <HandoffDialog conversationId={data.id} />
@@ -56,12 +56,12 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
   // Mantém a última mensagem visível quando chegam novas.
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [conversation.messages.length]);
+  }, [conversation.id, conversation.messages.length]);
 
   const banner = banners[conversation.mode];
 
   return (
-    <section aria-labelledby="conversa-titulo" className="flex min-h-[560px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
+    <section aria-labelledby="conversa-titulo" className="flex h-[70dvh] min-h-[420px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-auto lg:min-h-0 lg:flex-1">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-teal-100 text-sm font-semibold text-teal-900">
@@ -182,11 +182,11 @@ function Details({ conversation }: { conversation: ConversationDetail }) {
     conversation.mode === "bot" ? "Bot" : conversation.mode === "queue" ? "Fila da empresa" : conversation.assignee?.name;
 
   return (
-    <aside aria-labelledby="detalhes-titulo" className="flex h-fit flex-col gap-4 rounded-xl border bg-card p-4">
+    <aside aria-labelledby="detalhes-titulo" className="flex h-fit shrink-0 flex-col gap-4 rounded-xl border bg-card p-4">
       <h2 id="detalhes-titulo" className="text-sm font-semibold">
         Detalhes
       </h2>
-      <dl className="flex flex-col gap-3 text-sm">
+      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4 2xl:grid-cols-1">
         <Item label="Contato">{conversation.contactHandle}</Item>
         <Item label="Situação">
           <Badge variant={modeBadge[conversation.mode]}>{modeLabels[conversation.mode]}</Badge>

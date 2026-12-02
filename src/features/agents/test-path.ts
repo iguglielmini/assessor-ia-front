@@ -31,11 +31,13 @@ export function describeTrace(trace: TestReply["trace"]): string {
   const names = trace.intents.filter((intent) => intent.selected).map((intent) => intent.agentName);
   const answered =
     names.length > 1
-      ? `Entendi ${names.length} assuntos. Responderam ${list.format(names)}.`
+      ? `Entendi ${names.length} assuntos. Juntei o que ${list.format(names)} encontraram numa resposta só.`
       : names.length === 1
         ? `Entendi o assunto. Respondeu ${names[0]}.`
         : "";
 
+  if (trace.outcome === "greeted")
+    return "Era um cumprimento, então a própria recepção respondeu, sem chamar assistente.";
   if (trace.outcome === "asked") return "Não ficou claro o assunto, então a recepção perguntou ao cliente.";
   if (trace.outcome === "handoff") {
     const reason = trace.handoffReason ? ` Motivo: ${trace.handoffReason}.` : "";

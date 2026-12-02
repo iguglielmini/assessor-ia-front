@@ -226,8 +226,9 @@ mensagem do cliente
 
 | Parte | O que configura |
 |---|---|
-| Roteador | tom de voz e regras gerais (valem para todos), confiança mínima, quantos agentes por mensagem, o que fazer sem intenção clara, regras de transbordo automático |
-| Especialista | nome, **intenção** ("quando chamar"), frases de exemplo, bases que pode consultar (base interna nunca), instruções, se pode transferir, ativo |
+| Regras de conduta | `guidelines` (como todos os assistentes se comportam; vão inteiras em toda resposta) e `reviewAnswers` (revisar cada resposta contra as regras antes de enviar; ligada por padrão) |
+| Roteador | confiança mínima, quantos agentes por mensagem, o que fazer sem intenção clara, regras de transbordo automático. Decide pelo que cada assistente atende, pelos exemplos e pelo trecho mais próximo nas bases dele |
+| Especialista | nome, **intenção** ("sobre o que ele atende"), perguntas de exemplo (opcionais), bases que pode consultar (base interna nunca), instruções ("como ele deve agir com o cliente"), se pode transferir, ativo. "Sugerir com IA" preenche intenção e exemplos pelos documentos das bases |
 | Publicação | tudo é rascunho até publicar. Roteador e especialistas são publicados **juntos**, numa versão do conjunto, para o roteador nunca apontar para um agente que não está no ar |
 | Simulador | conversa de teste no rascunho ou no publicado, com o histórico (várias intenções na mesma conversa); cada resposta mostra as intenções detectadas, a confiança, quem respondeu, as fontes e o motivo de transbordo |
 
@@ -238,9 +239,11 @@ contratos mantêm os nomes técnicos.
 
 | Parte da tela | Como funciona |
 |---|---|
-| Fluxograma (`flow-map.tsx`) | três camadas fixas: Recepção, grade de assistentes (com busca a partir de 7) e "Quando o atendimento automático não resolve", com as duas saídas: "Não entendeu o assunto" (fallback da recepção) e "Precisa de uma pessoa" (regras de transbordo). Sem canvas livre nem seta por assistente: todos se ligam só à recepção, então a grade cresce sem virar emaranhado |
-| Painel (`agent-panel.tsx`) | só aparece quando a pessoa clica num bloco ou em "Testar uma mensagem"; fecha no X ou no Esc (pede confirmação se houver alteração não salva). Abas Configurar e Testar empilhadas na mesma célula do grid: a altura não pula e só a aba que entra faz fade. Abaixo de `xl`, fica embaixo do fluxograma e a tela rola até ele |
-| Recepção, Não entendeu o assunto, Precisa de uma pessoa | três vistas do mesmo `RouterEditor` (`section`), salvas inteiras no `PUT /agents/router`. Certeza mínima e assuntos por mensagem ficam em "Configurações avançadas", fechado |
+| Fluxograma (`flow-map.tsx`) | quatro camadas fixas: Regras de conduta, Recepção, grade de assistentes (com busca a partir de 7) e "Quando o atendimento automático não resolve", com as duas saídas: "Não entendeu o assunto" (fallback da recepção) e "Precisa de uma pessoa" (regras de transbordo). Sem canvas livre nem seta por assistente: todos se ligam só à recepção, então a grade cresce sem virar emaranhado |
+| Resumo (`summary-dialog.tsx`) | clicar num bloco abre um modal só de leitura com a configuração dele. "Editar" leva para a tela do bloco; "Testar" fecha o modal e abre o teste |
+| Telas de edição (`edit-screens.tsx`) | `/agentes/regras` e `/agentes/recepcao` (o mesmo `RouterEditor` com `section`, salvo inteiro no `PUT /agents/router`), `/agentes/novo` e `/agentes/assistentes/{id}` (`SpecialistEditor`). Criar um assistente leva para a tela dele (`router.replace`). Rodapé fixo com Salvar e Descartar |
+| Vários assuntos | a API devolve **uma parte só**, assinada "A + B" (`agentId: null`), com a resposta já juntada e as fontes de todos; quem foi chamado fica em `trace.intents` |
+| Teste (`test-panel.tsx`) | abre ao lado do fluxograma ("Testar uma mensagem" ou "Testar" no resumo). As sugestões são o primeiro exemplo de cada assistente ativo, mais um cumprimento e um pedido de pessoa (`simulatorSuggestions`) |
 | Teste | o caminho da última mensagem acende no fluxograma (`test-path.ts`) e a resposta é explicada em uma frase. Os números ficam em "Ver detalhes" |
 
 | Contrato | Uso |
@@ -250,13 +253,22 @@ contratos mantêm os nomes técnicos.
 | `POST /agents/specialists`, `PUT /agents/specialists/{id}` | criar e salvar rascunho de especialista |
 | `POST /agents/publish` | publicar o conjunto como nova versão |
 | `POST /agents/test` (`version`, `history`, `text`) | simulador. No backend real: `run_id` + consulta |
+| `POST /agents/suggest` (`name`, `baseIds`) | "Sugerir com IA": `{intent, examples}`; `422 no_bases` / `no_documents` |
 
 **Para o backend (LangGraph).** O grafo é: `router` → `Send` para cada especialista
 escolhido (execução em paralelo) → `compose` junta as partes → `guard` aplica as regras de
-transbordo. O roteador recebe nome, intenção e exemplos de cada especialista **ativo da
-versão publicada** e devolve `[{agent_id, confidence}]`. Cada especialista filtra o RAG pelas
+transbordo. O roteador recebe nome, intenção, exemplos e o trecho mais próximo nas bases de cada
+especialista **ativo da versão publicada** e devolve `[{agent_id, confidence}]`. Cada especialista filtra o RAG pelas
 suas bases e pela validade. O pedido de "falar com uma pessoa" deve ser detectado pela
 intenção, nunca por palavra solta (o simulador tem um teste para "frete para João Pessoa").
+
+**Conversa social.** Cumprimento, agradecimento e despedida são intenções da própria recepção
+(`outcome: "greeted"`), sem chamar especialista. No primeiro contato, o assessor se apresenta com
+o aviso de privacidade de Configurações (`GET /chat-settings`) e diz em que pode ajudar, listando
+os assistentes ativos; depois, responde curto ("Oi de novo! Em que mais posso te ajudar?").
+Cumprimento seguido de pergunta ("Bom dia! Quanto custa o Trilha Pro?") segue para os
+assistentes só com a pergunta. No simulador isso é por expressão regular no começo da mensagem;
+no backend, o roteador devolve a intenção social junto com as dos especialistas.
 
 ## Canais
 

@@ -18,7 +18,9 @@ import type {
 } from "@/features/agents/types";
 
 import { ApiError } from "../errors";
+import { mockCompany } from "./db";
 import { listBases, listDocuments } from "./knowledge";
+import { getChatSettings } from "./settings";
 
 type SpecialistRecord = { id: string; draft: SpecialistDraft; published: SpecialistDraft | null; updatedAt: string };
 
@@ -32,6 +34,7 @@ const routerDraft: RouterConfig = {
   confidenceThreshold: 0.6,
   maxIntentsPerMessage: 2,
   handoffRules: { noAnswer: true, customerAsks: true, misunderstandings: 2, toolFailure: true },
+  reviewAnswers: true,
 };
 
 const router = { draft: structuredClone(routerDraft), published: structuredClone(routerDraft) as RouterConfig | null };
@@ -181,6 +184,28 @@ export function publish(userName: string) {
   return getConfig();
 }
 
+// ---------- sugestão com IA ----------
+
+/** Na API real, a IA lê o começo dos documentos das bases. Aqui, monta a partir dos títulos. */
+export function suggest(input: { name: string; baseIds: string[] }) {
+  if (!input.baseIds.length) {
+    throw new ApiError(422, { code: "no_bases", message: "Escolha pelo menos uma base para a IA sugerir." });
+  }
+  checkBases(input.baseIds);
+  const docs = input.baseIds.flatMap((id) => listDocuments(id).filter((d) => d.status === "ready"));
+  if (!docs.length) {
+    throw new ApiError(422, {
+      code: "no_documents",
+      message: "Essas bases ainda não têm documentos prontos. Envie os documentos e espere a leitura terminar.",
+    });
+  }
+  const titles = docs.map((d) => d.title.replace(/\.[a-z]+$/i, "").toLowerCase());
+  return {
+    intent: `Dúvidas sobre ${titles.slice(0, 3).join(", ")}.`,
+    examples: titles.slice(0, 5).map((t) => `Como funciona ${t}?`),
+  };
+}
+
 // ---------- simulador ----------
 
 const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -225,6 +250,59 @@ const HUMAN =
   /(falar|conversar|atendimento) com (uma |um |alguma |algum )?(pessoa|atendente|humano|alguem)|\b(atendente|humano)\b/;
 const ASK_PREFIX = "Não entendi bem.";
 
+// ---------- conversa social ----------
+// No backend isso é uma intenção do roteador ("cumprimento", "agradecimento", "despedida"), respondida pela
+// própria recepção. Aqui é por expressão regular, só no começo da mensagem: "oi, quanto custa?" segue para os
+// assistentes com o resto do texto.
+
+const SOCIAL = [
+  {
+    kind: "greeting",
+    pattern:
+      /^(oi+e*|ola|opa|eai|e ai|hey|hello|alo|bom dia|boa tarde|boa noite|tudo bem|tudo bom|tudo certo|como vai|como voce esta|beleza|blz)\b/,
+  },
+  { kind: "thanks", pattern: /^(muito obrigad[oa]|obrigad[oa]|obg|brigad[oa]|valeu|vlw|agradeco)\b/ },
+  { kind: "bye", pattern: /^(tchau|ate mais|ate logo|ate breve|falou|flw|bom fim de semana)\b/ },
+] as const;
+
+type SocialKind = (typeof SOCIAL)[number]["kind"];
+
+/** Tira cumprimentos do começo da mensagem. Devolve o que eles eram e o que sobrou. */
+function splitSocial(text: string): { kinds: Set<SocialKind>; rest: string } {
+  const kinds = new Set<SocialKind>();
+  let rest = text.trim();
+  for (let found = true; found;) {
+    found = false;
+    rest = rest.replace(/^[\s,.!?;:~]+/, "");
+    for (const { kind, pattern } of SOCIAL) {
+      const match = rest.match(pattern);
+      if (match) {
+        kinds.add(kind);
+        rest = rest.slice(match[0].length);
+        found = true;
+      }
+    }
+  }
+  return { kinds, rest: rest.replace(/^[\s,.!?;:~]+/, "") };
+}
+
+const topicsList = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" });
+
+function socialReply(kinds: Set<SocialKind>, history: TestMessage[], topics: string[]): string {
+  if (kinds.has("thanks") && kinds.has("bye")) return "Por nada! Até mais, quando precisar é só chamar.";
+  if (kinds.has("thanks")) return "Por nada! Se precisar de mais alguma coisa, é só chamar.";
+  if (kinds.has("bye")) return "Até mais! Quando precisar, é só mandar mensagem.";
+  // Primeiro contato: o assessor se apresenta (com o aviso de privacidade) e diz em que pode ajudar.
+  if (!history.some((m) => m.role === "assistant")) {
+    const { privacyNotice } = getChatSettings();
+    const offer = topics.length
+      ? `Posso te ajudar com ${topicsList.format(topics)}.`
+      : `Estou aqui para te ajudar com o que precisar da ${mockCompany.name}.`;
+    return `${privacyNotice} ${offer} Como posso te ajudar?`;
+  }
+  return "Oi de novo! Em que mais posso te ajudar?";
+}
+
 export function runTest(args: { version: TestVersion; history: TestMessage[]; text: string }): TestReply {
   const started = Date.now();
   const cfg = args.version === "published" ? router.published : router.draft;
@@ -233,8 +311,28 @@ export function runTest(args: { version: TestVersion; history: TestMessage[]; te
     .map((s) => ({ id: s.id, agent: args.version === "published" ? s.published : s.draft }))
     .filter((s): s is { id: string; agent: SpecialistDraft } => !!s.agent && s.agent.active);
 
-  const text = normalize(args.text);
+  const social = splitSocial(normalize(args.text));
+  const text = social.rest;
   const base = { steps: 2, latencyMs: 0 };
+
+  // Só cumprimento, agradecimento ou despedida: a recepção responde sem chamar assistente.
+  if (social.kinds.size && !text) {
+    return {
+      parts: [
+        {
+          agentId: null,
+          agentName: "Recepção",
+          text: socialReply(
+            social.kinds,
+            args.history,
+            team.map((t) => t.agent.name),
+          ),
+          sources: [],
+        },
+      ],
+      trace: { intents: [], outcome: "greeted", handoffReason: null, steps: 1, latencyMs: Date.now() - started + 600 },
+    };
+  }
 
   // Pedido explícito de pessoa: transbordo direto.
   if (cfg.handoffRules.customerAsks && HUMAN.test(text)) {
@@ -327,13 +425,28 @@ export function runTest(args: { version: TestVersion; history: TestMessage[]; te
     return { agentId: c.agentId, agentName: agent.name, text: answer.text, sources };
   });
 
+  // Mais de um assunto: como na API, uma resposta só (a "junta"), assinada por todos e com as fontes
+  // sem repetir. Na API, um modelo escreve a resposta; aqui, um parágrafo por assunto.
+  const combined =
+    parts.length > 1
+      ? [
+          {
+            agentId: null,
+            agentName: parts.map((p) => p.agentName).join(" + "),
+            text: parts.map((p) => p.text).join("\n\n"),
+            sources: [...new Map(parts.flatMap((p) => p.sources).map((s) => [s.title, s])).values()],
+          },
+        ]
+      : parts;
+
   return {
-    parts,
+    parts: combined,
     trace: {
       intents,
       outcome: handoffReason ? "handoff" : "answered",
       handoffReason,
-      steps: 1 + parts.length * 2,
+      // Recepção, um passo por assistente, a junta (se houver) e a revisão da resposta final.
+      steps: 1 + parts.length + (parts.length > 1 ? 1 : 0) + 1,
       latencyMs: Date.now() - started + 1400 + parts.length * 900,
     },
   };

@@ -14,9 +14,9 @@ export const telegramChannelSchema = z.object({
   status: z.enum(["disconnected", "connected", "error"]),
   botUsername: z.string().nullable(),
   botName: z.string().nullable(),
-  /** Ex.: ••••••:AAH3k. Nunca o token inteiro. */
+  /** Ex.: ••••••H3kq: só os 4 últimos caracteres, nunca o token inteiro. */
   tokenMasked: z.string().nullable(),
-  /** Webhook registrado no Telegram com secret_token. */
+  /** Recebendo mensagens. A API lê o bot por getUpdates (sem endereço público); o nome ficou do webhook. */
   webhookRegistered: z.boolean(),
   lastEventAt: z.iso.datetime().nullable(),
   /** Explicação para a pessoa quando status é "error". */

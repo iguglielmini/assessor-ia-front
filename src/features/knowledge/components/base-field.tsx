@@ -74,7 +74,14 @@ export function BaseField({
         </Select>
       )}
 
-      {error && !showCreate && <p className="text-xs text-danger">{error}</p>}
+      {/* Com a criação aberta, o erro diz o que falta: criar a base digitada (antes ficava escondido). */}
+      {error && (
+        <p role="alert" className="text-xs text-danger">
+          {showCreate
+            ? "Clique em “Criar” para criar a base antes de enviar, ou cancele e escolha uma existente."
+            : error}
+        </p>
+      )}
       <p className="text-xs text-muted-foreground">
         Bases agrupam o conhecimento por assunto. Cada agente escolhe quais pode consultar.
       </p>

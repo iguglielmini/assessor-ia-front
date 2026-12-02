@@ -11,7 +11,7 @@ import { can } from "@/lib/permissions";
 import { ApiError } from "../errors";
 import { activeAssignees, mockUsers, nextId, seedConversations } from "./db";
 import { createMember, listMembers, resetMemberPassword, setOwnPassword, updateMember } from "./team";
-import { createSpecialist, getConfig, publish, runTest, saveRouter, saveSpecialist } from "./agents";
+import { createSpecialist, getConfig, publish, runTest, saveRouter, saveSpecialist, suggest } from "./agents";
 import {
   createBase,
   createTextDocument,
@@ -73,6 +73,17 @@ function push(conversation: ConversationDetail, message: Omit<Message, "id" | "c
   conversation.messages.push(created);
   conversation.lastMessage = created.text;
   conversation.lastMessageAt = created.createdAt;
+}
+
+/** Vai ao cliente, assinada pela pessoa, quando alguém da equipe assume (igual à API). */
+function pushTakeOver(conversation: ConversationDetail, person: { id: string; name: string }) {
+  const firstName = person.name.trim().split(/\s+/)[0] || "alguém da equipe";
+  push(conversation, {
+    author: "agent",
+    text: `Oi! Aqui é ${firstName}, da equipe de atendimento. A partir de agora eu sigo com você por aqui.`,
+    authorName: person.name,
+    agentLabel: null,
+  });
 }
 
 const clone = <T>(value: T): T => structuredClone(value);
@@ -141,6 +152,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     if (route === "PUT /agents/router") return saveRouter(body as Parameters<typeof saveRouter>[0]);
     if (route === "POST /agents/specialists") return createSpecialist(body as Parameters<typeof createSpecialist>[0]);
     if (route === "POST /agents/publish") return publish(user.name);
+    if (route === "POST /agents/suggest") return suggest(body as Parameters<typeof suggest>[0]);
     const spec = path.match(/^\/agents\/specialists\/([^/]+)$/);
     if (spec && method === "PUT") return saveSpecialist(spec[1], body as Parameters<typeof saveSpecialist>[1]);
   }
@@ -289,6 +301,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
           agentLabel: "Mensagem automática",
         });
       }
+      if (assignee) pushTakeOver(conversation, assignee);
       return clone(conversation);
     }
 
@@ -303,6 +316,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
         authorName: null,
         agentLabel: null,
       });
+      pushTakeOver(conversation, user);
       return clone(conversation);
     }
 
@@ -310,6 +324,15 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
       conversation.mode = "bot";
       conversation.assignee = null;
       push(conversation, { author: "system", text: "Conversa devolvida ao bot", authorName: null, agentLabel: null });
+      const assistant = getChatSettings().assistantName.trim();
+      push(conversation, {
+        author: "bot",
+        text: assistant
+          ? `Opa, ${assistant} de volta por aqui! Vamos lá: no que mais posso te ajudar?`
+          : "Opa, voltei por aqui! Vamos lá: no que mais posso te ajudar?",
+        authorName: null,
+        agentLabel: "Mensagem automática",
+      });
       return clone(conversation);
     }
 
