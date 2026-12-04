@@ -20,6 +20,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Sem permissão, o item nem aparece. A página também se protege (RequirePermission). */
   permission?: Permission;
+  /** Número ao lado do item (ex.: conversas que precisam da pessoa) e o que ele quer dizer, para leitor de tela. */
+  badge?: { count: number; label: string };
 };
 
 /** Menu do MVP. O Catálogo volta depois, quando o fluxo principal estiver de pé. */

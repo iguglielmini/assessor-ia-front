@@ -1,6 +1,6 @@
 import type { BadgeVariant } from "@/components/ui/badge";
 
-import type { Channel, ConversationFilter, ConversationMode, HandoffReason } from "./types";
+import type { AttentionKind, Channel, ConversationFilter, ConversationMode, HandoffReason } from "./types";
 
 export const handoffReasonLabels: Record<HandoffReason, string> = {
   no_answer: "Bot não soube responder",
@@ -36,6 +36,13 @@ export const filterLabels: Record<ConversationFilter, string> = {
   queue: "Na fila",
   mine: "Minhas",
   bot: "Bot",
+};
+
+/** Selo na lista de conversas e título do aviso. */
+export const attentionLabels: Record<AttentionKind, string> = {
+  queue: "Nova conversa na fila",
+  awaiting_reply: "Aguardando sua resposta",
+  assigned: "Transferida para você",
 };
 
 /** Intervalo de atualização da caixa. No MVP é polling; WebSocket fica para depois. */

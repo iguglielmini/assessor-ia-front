@@ -38,6 +38,22 @@ describe("estrutura do painel", () => {
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/login"));
   });
 
+  it("mostra no menu e na aba quantas conversas precisam da pessoa", async () => {
+    navigation.reset();
+    navigation.setPath("/conhecimento");
+    document.head.innerHTML = "<title>Conhecimento · AssessorIA</title>";
+    await renderApp(
+      <AppLayout params={Promise.resolve({})}>
+        <p>conteúdo</p>
+      </AppLayout>,
+      { as: "carlos" },
+    );
+    const nav = await screen.findByRole("navigation", { name: "Principal" });
+    // A Larissa está na fila: todo mundo que atende vê o número, em qualquer tela.
+    expect(await within(nav).findByRole("link", { name: "Conversas , 1 precisam de você" })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe("(1) Conhecimento · AssessorIA"));
+  });
+
   it("sem sessão manda para o login e com senha provisória para o primeiro acesso", async () => {
     navigation.setPath("/painel");
     await renderApp(

@@ -15,6 +15,13 @@ export function formatRelative(iso: string, now = Date.now()) {
   return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(iso));
 }
 
+/** "Esperando há 6 min", "Esperando agora", "Esperando desde 03/12": tempo de espera para quem atende. */
+export function waitingText(prefix: string, iso: string, now = Date.now()) {
+  const relative = formatRelative(iso, now);
+  if (relative === "agora") return `${prefix} agora`;
+  return relative.startsWith("há ") ? `${prefix} ${relative}` : `${prefix} desde ${relative}`;
+}
+
 export function formatCurrency(value: number, currency = "BRL") {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(value);
 }

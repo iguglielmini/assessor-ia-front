@@ -57,3 +57,46 @@ describe("API simulada segue as regras do backend", () => {
     ).resolves.toBeDefined();
   });
 });
+
+describe("avisos de transbordo na API simulada", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  type Item = { conversationId: string; kind: string; handoff: Record<string, unknown> | null };
+  const attention = async () =>
+    (await mockRequest({ method: "GET", path: "/conversations/attention" })) as {
+      queue: number;
+      awaitingReply: number;
+      assigned: number;
+      items: Item[];
+    };
+
+  it("a fila avisa todos; a transferência direta só quem recebeu; nunca a nota", async () => {
+    await login("carlos@auroracalcados.com.br");
+    const carlos = await attention();
+    expect(carlos.items.map((i) => [i.conversationId, i.kind])).toEqual([["c_larissa", "queue"]]);
+    expect(carlos.items[0].handoff).toEqual({ origin: "auto", reason: "system_action", requestedBy: null });
+    expect(JSON.stringify(carlos)).not.toContain("ferramenta");
+
+    await login("marina@auroracalcados.com.br");
+    await mockRequest({
+      method: "POST",
+      path: "/conversations/c_joao/handoff",
+      body: { reason: "negotiation", assignTo: "u_carlos", notifyCustomer: false },
+    });
+    expect((await attention()).assigned).toBe(0);
+
+    await login("carlos@auroracalcados.com.br");
+    const after = await attention();
+    expect([after.queue, after.awaitingReply, after.assigned]).toEqual([1, 0, 1]);
+    expect(after.items.at(-1)).toMatchObject({ conversationId: "c_joao", kind: "assigned" });
+
+    await mockRequest({ method: "POST", path: "/conversations/c_joao/messages", body: { text: "Oi, João!" } });
+    expect((await attention()).assigned).toBe(0);
+  });
+
+  it("assumir da fila tira o aviso da fila", async () => {
+    await login("carlos@auroracalcados.com.br");
+    await mockRequest({ method: "POST", path: "/conversations/c_larissa/take-over" });
+    expect((await attention()).items).toEqual([]);
+  });
+});

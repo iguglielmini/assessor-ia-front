@@ -16,6 +16,7 @@ export const conversationKeys = {
   list: (filter: ConversationFilter) => [...conversationKeys.lists(), filter] as const,
   detail: (id: string) => [...conversationKeys.all, "detail", id] as const,
   assignees: () => [...conversationKeys.all, "assignees"] as const,
+  attention: () => [...conversationKeys.all, "attention"] as const,
 };
 
 export function useConversations(filter: ConversationFilter) {
@@ -23,6 +24,21 @@ export function useConversations(filter: ConversationFilter) {
     queryKey: conversationKeys.list(filter),
     queryFn: () => conversationsApi.list(filter),
     refetchInterval: CONVERSATIONS_POLL_MS,
+  });
+}
+
+/**
+ * O que precisa de quem está logado. Roda no layout do app (não só na tela de Conversas), para o
+ * número no menu e os avisos chegarem em qualquer tela.
+ */
+export function useAttention(enabled: boolean) {
+  return useQuery({
+    queryKey: conversationKeys.attention(),
+    queryFn: conversationsApi.attention,
+    enabled,
+    refetchInterval: CONVERSATIONS_POLL_MS,
+    // Continua avisando com a aba em segundo plano: é aí que a notificação do navegador serve.
+    refetchIntervalInBackground: true,
   });
 }
 
@@ -58,6 +74,7 @@ function useConversationAction<TVars>(
     onSuccess: (conversation) => {
       queryClient.setQueryData(conversationKeys.detail(conversation.id), conversation);
       void queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.attention() });
       // A fila "agora" do painel muda junto com transbordos e atendimentos.
       void queryClient.invalidateQueries({ queryKey: reportKeys.live() });
       if (successMessage) toast.success(successMessage);

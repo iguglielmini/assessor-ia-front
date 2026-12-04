@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/features/auth/hooks";
-import { formatTime } from "@/lib/format";
+import { formatTime, waitingText } from "@/lib/format";
 import { cn, initials } from "@/lib/utils";
 
 import { channelLabels, handoffReasonLabels, modeBadge, modeLabels } from "../constants";
@@ -59,6 +59,12 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
   }, [conversation.id, conversation.messages.length]);
 
   const banner = banners[conversation.mode];
+  const bannerText =
+    conversation.mode === "human" && conversation.assignee && !isMine
+      ? `Em atendimento com ${conversation.assignee.name}.`
+      : conversation.mode === "queue"
+        ? queueBanner(conversation)
+        : banner.text;
 
   return (
     <section aria-labelledby="conversa-titulo" className="flex h-[70dvh] min-h-[420px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-auto lg:min-h-0 lg:flex-1">
@@ -96,9 +102,7 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
       </header>
 
       <p role="status" className={cn("px-4 py-2.5 text-sm", banner.className)}>
-        {conversation.mode === "human" && conversation.assignee && !isMine
-          ? `Em atendimento com ${conversation.assignee.name}.`
-          : banner.text}
+        {bannerText}
       </p>
 
       <div
@@ -126,6 +130,14 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
       )}
     </section>
   );
+}
+
+/** "Na fila há 6 min · Cliente pediu uma pessoa. Assuma para responder. O bot está pausado." */
+function queueBanner(conversation: ConversationDetail) {
+  const handoff = conversation.handoff;
+  const waiting = handoff ? waitingText("Na fila", handoff.at) : "Na fila da empresa";
+  const reason = handoff ? ` · ${handoffReasonLabels[handoff.reason]}` : "";
+  return `${waiting}${reason}. Assuma para responder. O bot está pausado.`;
 }
 
 function Composer({ conversationId }: { conversationId: string }) {

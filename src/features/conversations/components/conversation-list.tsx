@@ -1,19 +1,19 @@
 "use client";
 
 import { Inbox } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatRelative } from "@/lib/format";
+import { formatRelative, waitingText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { channelLabels, filterLabels, modeBadge, modeLabels } from "../constants";
-import { useConversations } from "../hooks";
+import { attentionLabels, channelLabels, filterLabels, handoffReasonLabels, modeBadge, modeLabels } from "../constants";
+import { useAttention, useConversations } from "../hooks";
 import { useConversationsUi } from "../store";
-import type { ConversationFilter } from "../types";
+import type { AttentionItem, ConversationFilter, ConversationSummary } from "../types";
 
 const FILTERS: ConversationFilter[] = ["all", "queue", "mine", "bot"];
 
@@ -22,7 +22,13 @@ export function ConversationList() {
   const setFilter = useConversationsUi((s) => s.setFilter);
   const selectedId = useConversationsUi((s) => s.selectedId);
   const select = useConversationsUi((s) => s.select);
-  const { data, isPending, isError, refetch } = useConversations(filter);
+  const { data: raw, isPending, isError, refetch } = useConversations(filter);
+  const { data: attention } = useAttention(true);
+  const needs = useMemo(
+    () => new Map((attention?.items ?? []).map((item) => [item.conversationId, item])),
+    [attention],
+  );
+  const data = useMemo(() => (raw ? queueFirst(raw, needs) : raw), [raw, needs]);
 
   // Abre a primeira conversa quando nada está selecionado.
   useEffect(() => {
@@ -86,7 +92,13 @@ export function ConversationList() {
                     <span className="text-sm font-semibold">{c.contactName}</span>
                     <span className="text-xs text-muted-foreground">{formatRelative(c.lastMessageAt)}</span>
                   </span>
-                  <span className="w-full truncate text-sm text-muted-foreground">{c.lastMessage}</span>
+                  {c.mode === "queue" ? (
+                    <span className="w-full truncate text-sm font-medium text-danger">
+                      {queueLine(c, needs.get(c.id))}
+                    </span>
+                  ) : (
+                    <span className="w-full truncate text-sm text-muted-foreground">{c.lastMessage}</span>
+                  )}
                   <span className="flex flex-wrap gap-1.5">
                     <Badge variant="outline">{channelLabels[c.channel]}</Badge>
                     <Badge variant={modeBadge[c.mode]}>
@@ -94,6 +106,9 @@ export function ConversationList() {
                     </Badge>
                     {c.handoff && c.mode !== "bot" && (
                       <Badge variant="info">{c.handoff.origin === "auto" ? "Automático" : "Manual"}</Badge>
+                    )}
+                    {c.mode === "human" && needs.get(c.id) && (
+                      <Badge variant="danger">{attentionLabels[needs.get(c.id)!.kind]}</Badge>
                     )}
                   </span>
                 </button>
@@ -104,4 +119,23 @@ export function ConversationList() {
       )}
     </section>
   );
+}
+
+/** Quando entrou na fila: pelo aviso da API (que já desconta quem voltou para a fila) ou pelo transbordo. */
+function queuedSince(c: ConversationSummary, item: AttentionItem | undefined) {
+  return item?.since ?? c.handoff?.at ?? c.lastMessageAt;
+}
+
+/** "Esperando há 6 min · Cliente pediu uma pessoa": o que decide quem assume primeiro. */
+function queueLine(c: ConversationSummary, item: AttentionItem | undefined) {
+  const since = waitingText("Esperando", queuedSince(c, item));
+  return c.handoff ? `${since} · ${handoffReasonLabels[c.handoff.reason]}` : since;
+}
+
+/** A fila vem primeiro, da espera mais antiga para a mais nova; o resto segue a ordem da API. */
+function queueFirst(list: ConversationSummary[], needs: Map<string, AttentionItem>) {
+  const queue = list
+    .filter((c) => c.mode === "queue")
+    .sort((a, b) => queuedSince(a, needs.get(a.id)).localeCompare(queuedSince(b, needs.get(b.id))));
+  return [...queue, ...list.filter((c) => c.mode !== "queue")];
 }

@@ -61,6 +61,43 @@ export type Message = z.infer<typeof messageSchema>;
 
 export type ConversationFilter = "all" | "queue" | "mine" | "bot";
 
+/**
+ * O que precisa de quem está logado (GET /conversations/attention). Nunca traz texto de mensagem nem a
+ * nota do transbordo: os avisos podem aparecer na notificação do sistema, com a tela bloqueada.
+ */
+export const attentionKindSchema = z.enum([
+  /** Na fila da empresa, esperando alguém assumir. Todos os perfis recebem. */
+  "queue",
+  /** Conversa da pessoa em que a última mensagem é do cliente. */
+  "awaiting_reply",
+  /** Outra pessoa transferiu para ela, e ninguém escreveu desde então. */
+  "assigned",
+]);
+
+export const attentionItemSchema = z.object({
+  conversationId: z.string(),
+  contactName: z.string(),
+  channel: channelSchema,
+  kind: attentionKindSchema,
+  /** Desde quando espera: o transbordo ou a última mensagem do cliente. */
+  since: z.iso.datetime(),
+  handoff: z
+    .object({ origin: z.enum(["auto", "manual"]), reason: handoffReasonSchema, requestedBy: z.string().nullable() })
+    .nullable(),
+});
+
+export const attentionSchema = z.object({
+  queue: z.number().int(),
+  awaitingReply: z.number().int(),
+  assigned: z.number().int(),
+  /** A fila primeiro (espera mais antiga antes), depois as que aguardam resposta e as transferidas. */
+  items: z.array(attentionItemSchema),
+});
+
+export type AttentionKind = z.infer<typeof attentionKindSchema>;
+export type AttentionItem = z.infer<typeof attentionItemSchema>;
+export type Attention = z.infer<typeof attentionSchema>;
+
 export const handoffInputSchema = z.object({
   reason: handoffReasonSchema,
   note: z.string().max(280, "Use até 280 caracteres.").optional(),

@@ -4,7 +4,13 @@
  * Para trocar pelo backend real basta NEXT_PUBLIC_API_MOCK=false.
  */
 import { handoffReasonLabels } from "@/features/conversations/constants";
-import type { ConversationDetail, HandoffInput, Message } from "@/features/conversations/types";
+import type {
+  Attention,
+  AttentionItem,
+  ConversationDetail,
+  HandoffInput,
+  Message,
+} from "@/features/conversations/types";
 
 import { can } from "@/lib/permissions";
 
@@ -45,6 +51,8 @@ type MockArgs = {
 
 const SESSION_KEY = "assessoria.mock.session";
 const db = { conversations: seedConversations() };
+/** Transferências diretas que ainda não tiveram mensagem: conversa → quem recebeu (a API deduz pelas mensagens). */
+const pendingTransfers = new Map<string, string>();
 
 // Latência simulada, desligada nos testes para eles rodarem rápido.
 const delay = (ms: number) =>
@@ -73,6 +81,38 @@ function push(conversation: ConversationDetail, message: Omit<Message, "id" | "c
   conversation.messages.push(created);
   conversation.lastMessage = created.text;
   conversation.lastMessageAt = created.createdAt;
+}
+
+/**
+ * O que precisa da pessoa (igual à API): a fila para todos; das conversas dela, as que aguardam resposta
+ * e as que outra pessoa acabou de transferir. Sem texto de mensagem nem nota do transbordo.
+ */
+function attention(user: { id: string; name: string }): Attention {
+  const order = { queue: 0, awaiting_reply: 1, assigned: 2 } as const;
+  const items: AttentionItem[] = [];
+  for (const c of db.conversations) {
+    const last = c.messages.at(-1);
+    const base = {
+      conversationId: c.id,
+      contactName: c.contactName,
+      channel: c.channel,
+      handoff: c.handoff
+        ? { origin: c.handoff.origin, reason: c.handoff.reason, requestedBy: c.handoff.requestedBy }
+        : null,
+    };
+    if (c.mode === "queue") {
+      items.push({ ...base, kind: "queue", since: c.handoff?.at ?? c.lastMessageAt });
+    } else if (c.mode === "human" && c.assignee?.id === user.id && last) {
+      if (last.author === "customer") {
+        items.push({ ...base, kind: "awaiting_reply", since: last.createdAt });
+      } else if (c.handoff && pendingTransfers.get(c.id) === user.id) {
+        items.push({ ...base, kind: "assigned", since: c.handoff.at });
+      }
+    }
+  }
+  items.sort((a, b) => order[a.kind] - order[b.kind] || a.since.localeCompare(b.since));
+  const count = (kind: AttentionItem["kind"]) => items.filter((i) => i.kind === kind).length;
+  return { queue: count("queue"), awaitingReply: count("awaiting_reply"), assigned: count("assigned"), items };
 }
 
 /** Vai ao cliente, assinada pela pessoa, quando alguém da equipe assume (igual à API). */
@@ -260,6 +300,10 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     return clone(visible.map(summary)).sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
   }
 
+  if (route === "GET /conversations/attention") {
+    return clone(attention(currentUser()));
+  }
+
   const match = path.match(/^\/conversations\/([^/]+)(?:\/([a-z-]+))?$/);
   if (match) {
     const [, id, action] = match;
@@ -302,6 +346,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
         });
       }
       if (assignee) pushTakeOver(conversation, assignee);
+      if (assignee && assignee.id !== user.id) pendingTransfers.set(conversation.id, assignee.id);
       return clone(conversation);
     }
 
@@ -323,6 +368,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     if (method === "POST" && action === "return-to-bot") {
       conversation.mode = "bot";
       conversation.assignee = null;
+      pendingTransfers.delete(conversation.id);
       push(conversation, { author: "system", text: "Conversa devolvida ao bot", authorName: null, agentLabel: null });
       const assistant = getChatSettings().assistantName.trim();
       push(conversation, {
@@ -340,6 +386,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
       if (conversation.mode !== "human" || conversation.assignee?.id !== user.id) {
         throw new ApiError(409, { code: "not_assigned", message: "Assuma a conversa antes de responder." });
       }
+      pendingTransfers.delete(conversation.id);
       push(conversation, {
         author: "agent",
         text: (body as { text: string }).text,

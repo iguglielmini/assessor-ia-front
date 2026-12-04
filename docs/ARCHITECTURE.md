@@ -383,8 +383,28 @@ A latência da API simulada é desligada quando `NODE_ENV=test`.
 ## Atualização em tempo real
 
 No MVP é polling: lista a cada 10s e conversa aberta a cada 5s (`features/conversations/constants.ts`).
-O polling para sozinho quando a tela fica oculta. WebSocket ou SSE pode entrar depois sem mudar
-os componentes, só os hooks.
+O polling da caixa para sozinho quando a tela fica oculta; o dos avisos (abaixo) continua.
+WebSocket ou SSE pode entrar depois sem mudar os componentes, só os hooks.
+
+## Avisos de transbordo
+
+Quem atende (`conversations:handle`) é avisado em **qualquer tela** quando uma conversa precisa dele.
+O `AppShell` consulta `GET /conversations/attention` a cada 10s, inclusive com a aba em segundo plano
+(`useAttention`, `features/conversations/alerts.ts`). Regras e contrato no `docs/ARCHITECTURE.md` do
+back e na decisão 0014 de lá.
+
+| O quê | Como |
+|---|---|
+| Número no menu "Conversas" e no título da aba, "(3) Conversas" | total de itens; o título se mantém quando o Next troca o `<title>` |
+| Aviso na tela (toast) | quando uma conversa **entra** num estado: "Nova conversa na fila", "Transferida para você", "Aguardando sua resposta", com contato, canal e motivo, e o botão **Abrir**. A primeira leitura não avisa. Mais de 3 de uma vez viram um aviso só com o total |
+| Notificação do sistema | só se a pessoa ligar em **Avisos** (tela Conversas), que pede a permissão ao navegador, e só com a aba escondida. Clicar abre a conversa |
+| Som | opcional, também em **Avisos**; gerado na hora (Web Audio), sem arquivo |
+| Lista | a fila vem no topo, da espera mais antiga para a mais nova, com "Esperando há 6 min · motivo"; conversas suas ganham o selo "Aguardando sua resposta" ou "Transferida para você" |
+| Faixa da conversa na fila | "Na fila há 6 min · motivo. Assuma para responder. O bot está pausado." |
+
+As preferências (notificação e som) ficam no `localStorage` (`assessoria.alerts`), por navegador.
+Os avisos **nunca** mostram texto de mensagem nem a nota do transbordo (LGPD): a notificação do
+sistema pode aparecer com a tela bloqueada.
 
 ## Decisões em aberto
 

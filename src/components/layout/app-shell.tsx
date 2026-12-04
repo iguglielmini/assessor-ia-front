@@ -6,6 +6,8 @@ import { useEffect } from "react";
 import { companyNav } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { useSession } from "@/features/auth/hooks";
+import { useAttentionAlerts, useTitleCount } from "@/features/conversations/alerts";
+import { useAttention } from "@/features/conversations/hooks";
 import { ApiError } from "@/lib/api/errors";
 import { can } from "@/lib/permissions";
 
@@ -27,6 +29,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Com senha provisória, a pessoa cria a própria senha antes de usar o painel.
   const mustChangePassword = !!session.data?.mustChangePassword;
 
+  // Avisos de transbordo em qualquer tela: fila, respostas pendentes e transferências recebidas.
+  const handles = !mustChangePassword && can(session.data?.role, "conversations:handle");
+  const attention = useAttention(handles);
+  const pending = handles ? (attention.data?.items.length ?? 0) : 0;
+  useAttentionAlerts(handles ? attention.data : undefined);
+  useTitleCount(pending);
+
   useEffect(() => {
     if (unauthorized) router.replace(`${routes.login}?next=${encodeURIComponent(pathname)}`);
     else if (mustChangePassword) router.replace(routes.firstAccess);
@@ -36,7 +45,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (session.isError) throw session.error; // cai no error.tsx do grupo
 
   const role = session.data.role;
-  const items = companyNav.filter((item) => !item.permission || can(role, item.permission));
+  const items = companyNav
+    .filter((item) => !item.permission || can(role, item.permission))
+    .map((item) =>
+      item.href === routes.conversations
+        ? { ...item, badge: { count: pending, label: `${pending} precisam de você` } }
+        : item,
+    );
 
   return (
     <ShellFrame

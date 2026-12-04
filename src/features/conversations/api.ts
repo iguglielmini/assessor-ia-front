@@ -3,6 +3,7 @@ import { z } from "zod";
 import { api } from "@/lib/api/client";
 
 import {
+  attentionSchema,
   conversationDetailSchema,
   conversationSummarySchema,
   personRefSchema,
@@ -13,6 +14,9 @@ import {
 export const conversationsApi = {
   list: (filter: ConversationFilter) =>
     api.get("/conversations", { query: { filter }, schema: z.array(conversationSummarySchema) }),
+
+  /** O que precisa de quem está logado: fila, respostas pendentes e transferências recebidas. */
+  attention: () => api.get("/conversations/attention", { schema: attentionSchema }),
 
   get: (id: string) => api.get(`/conversations/${id}`, { schema: conversationDetailSchema }),
 
