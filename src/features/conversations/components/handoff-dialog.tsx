@@ -117,7 +117,11 @@ export function HandoffDialog({ conversationId }: { conversationId: string }) {
             name="notifyCustomer"
             render={({ field }) => (
               <Label className="cursor-pointer items-start font-normal leading-relaxed">
-                <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} className="mt-0.5" />
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(v) => field.onChange(v === true)}
+                  className="mt-0.5"
+                />
                 Avisar o cliente: “Vou te passar para alguém da nossa equipe, já te respondem por aqui.”
               </Label>
             )}

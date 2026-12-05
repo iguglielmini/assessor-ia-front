@@ -36,7 +36,10 @@ export function ConversationList() {
   }, [data, selectedId, select]);
 
   return (
-    <section aria-label="Lista de conversas" className="flex max-h-96 min-h-0 flex-col overflow-hidden rounded-xl border bg-card lg:max-h-none">
+    <section
+      aria-label="Lista de conversas"
+      className="flex max-h-96 min-h-0 flex-col overflow-hidden rounded-xl border bg-card lg:max-h-none"
+    >
       <div role="group" aria-label="Filtrar conversas" className="flex flex-wrap gap-1.5 border-b p-3">
         {FILTERS.map((f) => (
           <Button
@@ -69,9 +72,7 @@ export function ConversationList() {
         </div>
       )}
 
-      {data && data.length === 0 && (
-        <EmptyState icon={Inbox} title="Nenhuma conversa aqui" className="m-3 border-0" />
-      )}
+      {data && data.length === 0 && <EmptyState icon={Inbox} title="Nenhuma conversa aqui" className="m-3 border-0" />}
 
       {data && data.length > 0 && (
         <ul className="min-h-0 flex-1 overflow-y-auto">

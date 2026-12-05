@@ -11,7 +11,7 @@ import { KpiTile } from "@/features/reports/components/kpi-tile";
 import { cn } from "@/lib/utils";
 
 import { PROVIDERS, periodLabels, providerColor, providerNames, stageInfo } from "../constants";
-import { formatBRL, formatCount, formatTokens } from "../format";
+import { formatBRL, formatCount, formatMinutes, formatTokens } from "../format";
 import { useAiUsage } from "../hooks";
 import { useAiUi } from "../store";
 import type { Usage, UsagePeriod } from "../types";
@@ -205,9 +205,8 @@ function CacheSavings({ cache }: { cache: Usage["cache"] }) {
           </>
         ) : (
           <>
-            Gravar no cache custou{" "}
-            <strong className="text-foreground tabular-nums">{formatBRL(-cache.savings)}</strong> a mais do que ele
-            economizou no período.
+            Gravar no cache custou <strong className="text-foreground tabular-nums">{formatBRL(-cache.savings)}</strong>{" "}
+            a mais do que ele economizou no período.
           </>
         )}{" "}
         {formatTokens(cache.readTokens)} tokens vieram do cache e {formatTokens(cache.writeTokens)} foram gravados nele.
@@ -246,7 +245,8 @@ function ByStage({ usage }: { usage: Usage }) {
                 />
               </span>
               <span className="text-xs text-muted-foreground">
-                {formatCount(s.calls)} chamadas · {formatTokens(s.tokens)} tokens
+                {formatCount(s.calls)} chamadas ·{" "}
+                {s.stage === "audio" ? `${formatMinutes(s.seconds)} de áudio` : `${formatTokens(s.tokens)} tokens`}
               </span>
             </li>
           ))}

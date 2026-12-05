@@ -63,10 +63,7 @@ export function useAssignees() {
  * Base das ações da conversa: grava a resposta no cache do detalhe
  * e invalida as listas (contadores e badges mudam).
  */
-function useConversationAction<TVars>(
-  action: (vars: TVars) => Promise<ConversationDetail>,
-  successMessage?: string,
-) {
+function useConversationAction<TVars>(action: (vars: TVars) => Promise<ConversationDetail>, successMessage?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({

@@ -36,11 +36,7 @@ export function AgentsView() {
   return (
     <div className="flex flex-col gap-5">
       <PublishBar config={config} />
-      <div
-        className={
-          testOpen ? "grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "grid gap-5"
-        }
-      >
+      <div className={testOpen ? "grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "grid gap-5"}>
         <FlowMap config={config} />
         {testOpen && <TestPanel config={config} />}
       </div>

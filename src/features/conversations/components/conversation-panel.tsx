@@ -24,7 +24,9 @@ export function ConversationPanel() {
   const { data, isPending, isError } = useConversation(selectedId);
 
   if (!selectedId) {
-    return <EmptyState icon={MessagesSquare} title="Escolha uma conversa" description="Ela aparece aqui com o histórico." />;
+    return (
+      <EmptyState icon={MessagesSquare} title="Escolha uma conversa" description="Ela aparece aqui com o histórico." />
+    );
   }
   if (isPending) return <Skeleton className="h-[70dvh] min-h-[420px] rounded-xl lg:h-full lg:min-h-0" />;
   if (isError || !data) return <EmptyState title="Não foi possível abrir esta conversa" />;
@@ -39,9 +41,15 @@ export function ConversationPanel() {
 }
 
 const banners: Record<ConversationDetail["mode"], { text: string; className: string }> = {
-  bot: { text: "O bot está respondendo. Se precisar de uma pessoa, transfira e informe o motivo.", className: "bg-accent text-accent-foreground" },
+  bot: {
+    text: "O bot está respondendo. Se precisar de uma pessoa, transfira e informe o motivo.",
+    className: "bg-accent text-accent-foreground",
+  },
   queue: { text: "Na fila da empresa. O bot está pausado.", className: "bg-danger-soft text-danger" },
-  human: { text: "Em atendimento humano. O bot confere isso antes de qualquer envio.", className: "bg-warning-soft text-warning" },
+  human: {
+    text: "Em atendimento humano. O bot confere isso antes de qualquer envio.",
+    className: "bg-warning-soft text-warning",
+  },
   closed: { text: "Conversa encerrada.", className: "bg-secondary text-secondary-foreground" },
 };
 
@@ -67,7 +75,10 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
         : banner.text;
 
   return (
-    <section aria-labelledby="conversa-titulo" className="flex h-[70dvh] min-h-[420px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-auto lg:min-h-0 lg:flex-1">
+    <section
+      aria-labelledby="conversa-titulo"
+      className="flex h-[70dvh] min-h-[420px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-auto lg:min-h-0 lg:flex-1"
+    >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-teal-100 text-sm font-semibold text-teal-900">
@@ -191,10 +202,17 @@ function Composer({ conversationId }: { conversationId: string }) {
 
 function Details({ conversation }: { conversation: ConversationDetail }) {
   const owner =
-    conversation.mode === "bot" ? "Bot" : conversation.mode === "queue" ? "Fila da empresa" : conversation.assignee?.name;
+    conversation.mode === "bot"
+      ? "Bot"
+      : conversation.mode === "queue"
+        ? "Fila da empresa"
+        : conversation.assignee?.name;
 
   return (
-    <aside aria-labelledby="detalhes-titulo" className="flex h-fit shrink-0 flex-col gap-4 rounded-xl border bg-card p-4">
+    <aside
+      aria-labelledby="detalhes-titulo"
+      className="flex h-fit shrink-0 flex-col gap-4 rounded-xl border bg-card p-4"
+    >
       <h2 id="detalhes-titulo" className="text-sm font-semibold">
         Detalhes
       </h2>
@@ -208,12 +226,16 @@ function Details({ conversation }: { conversation: ConversationDetail }) {
           {conversation.handoff ? (
             <span className="flex flex-col gap-0.5">
               <span>
-                {conversation.handoff.origin === "auto" ? "Automático" : `Manual, por ${conversation.handoff.requestedBy}`}
+                {conversation.handoff.origin === "auto"
+                  ? "Automático"
+                  : `Manual, por ${conversation.handoff.requestedBy}`}
               </span>
               <span className="text-muted-foreground">
                 {handoffReasonLabels[conversation.handoff.reason]} · {formatTime(conversation.handoff.at)}
               </span>
-              {conversation.handoff.note && <span className="text-muted-foreground">“{conversation.handoff.note}”</span>}
+              {conversation.handoff.note && (
+                <span className="text-muted-foreground">“{conversation.handoff.note}”</span>
+              )}
             </span>
           ) : (
             "Nenhum"

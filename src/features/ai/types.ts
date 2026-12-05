@@ -13,7 +13,7 @@ export const providerIdSchema = z.enum(["openai", "gemini", "anthropic"]);
 export type ProviderId = z.infer<typeof providerIdSchema>;
 
 /** Etapas do atendimento que usam modelo. */
-export const stageIdSchema = z.enum(["router", "specialists", "embeddings", "ocr"]);
+export const stageIdSchema = z.enum(["router", "specialists", "embeddings", "ocr", "audio"]);
 export type StageId = z.infer<typeof stageIdSchema>;
 
 export const providerSchema = z.object({
@@ -34,6 +34,8 @@ export const modelSchema = z.object({
   tier: z.enum(["fast", "balanced", "best"]),
   /** Custo estimado por mil conversas nessa etapa, em reais, pela média de tokens da empresa. */
   estimatedPer1k: z.number(),
+  /** Custo por minuto de áudio, em reais, nos modelos que transcrevem (etapa Áudio). null nos outros. */
+  perMinute: z.number().nullable(),
 });
 
 export const stageConfigSchema = z.object({
@@ -89,7 +91,14 @@ export const usageSchema = z.object({
     }),
   ),
   byStage: z.array(
-    z.object({ stage: stageIdSchema, calls: z.number().int(), tokens: z.number().int(), cost: z.number() }),
+    z.object({
+      stage: stageIdSchema,
+      calls: z.number().int(),
+      tokens: z.number().int(),
+      cost: z.number(),
+      /** Segundos de áudio transcritos no período (só a etapa Áudio; 0 nas outras). */
+      seconds: z.number().int(),
+    }),
   ),
   byModel: z.array(
     z.object({

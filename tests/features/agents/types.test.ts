@@ -1,11 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import {
-  routerFormSchema,
-  specialistFormSchema,
-  textToExamples,
-  examplesToText,
-} from "@/features/agents/types";
+import { routerFormSchema, specialistFormSchema, textToExamples, examplesToText } from "@/features/agents/types";
 
 const specialistForm = {
   name: "Entregas",

@@ -72,9 +72,39 @@ export function mockOverview(period: Period): Overview {
     timeline: line,
     handoffReasons: reasons,
     agents: [
-      { id: "a_vendas", name: "Vendas", version: "v3", conversations: Math.round(conversations * 0.71), resolutionRate: 0.76, p50LatencyMs: 2300, p95LatencyMs: 4400, failures: s(2), tokens: s(412_000) },
-      { id: "a_produtos", name: "Produtos", version: "v2", conversations: Math.round(conversations * 0.43), resolutionRate: 0.81, p50LatencyMs: 1800, p95LatencyMs: 3600, failures: s(1), tokens: s(268_000) },
-      { id: "a_posvenda", name: "Pós-venda", version: "v1", conversations: Math.round(conversations * 0.17), resolutionRate: 0.58, p50LatencyMs: 2900, p95LatencyMs: 6100, failures: 0, tokens: s(119_000) },
+      {
+        id: "a_vendas",
+        name: "Vendas",
+        version: "v3",
+        conversations: Math.round(conversations * 0.71),
+        resolutionRate: 0.76,
+        p50LatencyMs: 2300,
+        p95LatencyMs: 4400,
+        failures: s(2),
+        tokens: s(412_000),
+      },
+      {
+        id: "a_produtos",
+        name: "Produtos",
+        version: "v2",
+        conversations: Math.round(conversations * 0.43),
+        resolutionRate: 0.81,
+        p50LatencyMs: 1800,
+        p95LatencyMs: 3600,
+        failures: s(1),
+        tokens: s(268_000),
+      },
+      {
+        id: "a_posvenda",
+        name: "Pós-venda",
+        version: "v1",
+        conversations: Math.round(conversations * 0.17),
+        resolutionRate: 0.58,
+        p50LatencyMs: 2900,
+        p95LatencyMs: 6100,
+        failures: 0,
+        tokens: s(119_000),
+      },
     ],
     knowledge: {
       topDocuments: [
@@ -85,10 +115,26 @@ export function mockOverview(period: Period): Overview {
         { id: "d5", title: "Garantia de fábrica.pdf", base: "Garantia e assistência", citations: s(12) },
       ],
       unanswered: [
-        { question: "Vocês parcelam em quantas vezes sem juros?", count: s(14) || 1, lastAt: new Date(Date.now() - 25 * 60_000).toISOString() },
-        { question: "Tem loja física em Campina Grande?", count: s(9) || 1, lastAt: new Date(Date.now() - 3 * 3_600_000).toISOString() },
-        { question: "Posso retirar o pedido na loja?", count: s(7) || 1, lastAt: new Date(Date.now() - 26 * 3_600_000).toISOString() },
-        { question: "A bota Serra é impermeável mesmo na chuva forte?", count: s(4) || 1, lastAt: new Date(Date.now() - 50 * 3_600_000).toISOString() },
+        {
+          question: "Vocês parcelam em quantas vezes sem juros?",
+          count: s(14) || 1,
+          lastAt: new Date(Date.now() - 25 * 60_000).toISOString(),
+        },
+        {
+          question: "Tem loja física em Campina Grande?",
+          count: s(9) || 1,
+          lastAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+        },
+        {
+          question: "Posso retirar o pedido na loja?",
+          count: s(7) || 1,
+          lastAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+        },
+        {
+          question: "A bota Serra é impermeável mesmo na chuva forte?",
+          count: s(4) || 1,
+          lastAt: new Date(Date.now() - 50 * 3_600_000).toISOString(),
+        },
       ],
     },
     channels: [

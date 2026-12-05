@@ -42,21 +42,30 @@ export const conversationSummarySchema = z.object({
 });
 
 /**
- * Foto, vídeo ou arquivo que o cliente mandou pelo Telegram ou WhatsApp. Não é baixado, lido nem
- * guardado (decisão 0017 do backend): só o tipo e o tamanho, quando o canal informa. Sem nome de
- * arquivo, link nem miniatura.
+ * Arquivo que o cliente mandou pelo Telegram ou WhatsApp.
+ * - Foto, vídeo ou documento: não é baixado, lido nem guardado (decisão 0017 do backend). Só o tipo
+ *   e o tamanho, quando o canal informa. Sem nome de arquivo, link nem miniatura.
+ * - Áudio: transcrito e descartado (decisão 0018). O texto da mensagem é a transcrição automática.
+ *   Não há player: o áudio não existe mais.
  */
-export const mediaKindSchema = z.enum(["image", "video", "document"]);
+export const mediaKindSchema = z.enum(["image", "video", "document", "audio"]);
 
 export const mediaSchema = z.object({
   kind: mediaKindSchema,
   sizeBytes: z.number().int().nonnegative().nullable(),
+  /** Duração do áudio, em segundos. null nos outros tipos e quando não se sabe. */
+  durationSeconds: z.number().int().nonnegative().nullable(),
+  /** Áudio cujo `text` é a transcrição automática. false nos outros tipos e no áudio sem transcrição. */
+  transcribed: z.boolean(),
 });
 
 export const messageSchema = z.object({
   id: z.string(),
   author: z.enum(["customer", "bot", "agent", "system"]),
-  /** Numa mensagem com `media`, é o marcador fixo ("[o cliente enviou uma imagem, ...]"). */
+  /**
+   * Numa mensagem com `media`, é o marcador fixo ("[o cliente enviou uma imagem, ...]"); no áudio
+   * transcrito, é a transcrição.
+   */
   text: z.string(),
   createdAt: z.iso.datetime(),
   authorName: z.string().nullable(),

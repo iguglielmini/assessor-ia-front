@@ -18,17 +18,114 @@ import { ApiError } from "../errors";
 /** Os mesmos modelos do catálogo do backend (`modules/ai/domain/catalog.py`). */
 const CHAT: StageId[] = ["router", "specialists", "ocr"];
 const MODELS: AiModel[] = [
-  { id: "claude-haiku-5-5", provider: "anthropic", name: "Claude Haiku 5.5", stages: CHAT, tier: "fast", estimatedPer1k: 1.9 },
-  { id: "claude-sonnet-5-5", provider: "anthropic", name: "Claude Sonnet 5.5", stages: CHAT, tier: "balanced", estimatedPer1k: 37 },
-  { id: "claude-opus-5-5", provider: "anthropic", name: "Claude Opus 5.5", stages: CHAT, tier: "best", estimatedPer1k: 74 },
-  { id: "gpt-5.4-mini", provider: "openai", name: "GPT-5.4 mini", stages: CHAT, tier: "fast", estimatedPer1k: 15 },
-  { id: "gpt-6.2-sol", provider: "openai", name: "GPT-6.2 Sol", stages: CHAT, tier: "balanced", estimatedPer1k: 37 },
-  { id: "gpt-6.2-astra", provider: "openai", name: "GPT-6.2 Astra", stages: CHAT, tier: "best", estimatedPer1k: 148 },
-  { id: "text-embedding-3-small", provider: "openai", name: "text-embedding-3-small", stages: ["embeddings"], tier: "fast", estimatedPer1k: 0.2 },
-  { id: "gemini-3.5-flash-lite", provider: "gemini", name: "Gemini 3.5 Flash-Lite", stages: CHAT, tier: "fast", estimatedPer1k: 8.4 },
-  { id: "gemini-3.8-flash", provider: "gemini", name: "Gemini 3.8 Flash", stages: CHAT, tier: "balanced", estimatedPer1k: 13.5 },
-  { id: "gemini-3.1-pro-preview", provider: "gemini", name: "Gemini 3.1 Pro", stages: CHAT, tier: "best", estimatedPer1k: 42 },
-  { id: "gemini-embedding-2", provider: "gemini", name: "Gemini Embedding 2", stages: ["embeddings"], tier: "balanced", estimatedPer1k: 0.6 },
+  {
+    id: "claude-haiku-5-5",
+    provider: "anthropic",
+    name: "Claude Haiku 5.5",
+    stages: CHAT,
+    tier: "fast",
+    estimatedPer1k: 1.9,
+    perMinute: null,
+  },
+  {
+    id: "claude-sonnet-5-5",
+    provider: "anthropic",
+    name: "Claude Sonnet 5.5",
+    stages: CHAT,
+    tier: "balanced",
+    estimatedPer1k: 37,
+    perMinute: null,
+  },
+  {
+    id: "claude-opus-5-5",
+    provider: "anthropic",
+    name: "Claude Opus 5.5",
+    stages: CHAT,
+    tier: "best",
+    estimatedPer1k: 74,
+    perMinute: null,
+  },
+  {
+    id: "gpt-5.4-mini",
+    provider: "openai",
+    name: "GPT-5.4 mini",
+    stages: CHAT,
+    tier: "fast",
+    estimatedPer1k: 15,
+    perMinute: null,
+  },
+  {
+    id: "gpt-6.2-sol",
+    provider: "openai",
+    name: "GPT-6.2 Sol",
+    stages: CHAT,
+    tier: "balanced",
+    estimatedPer1k: 37,
+    perMinute: null,
+  },
+  {
+    id: "gpt-6.2-astra",
+    provider: "openai",
+    name: "GPT-6.2 Astra",
+    stages: CHAT,
+    tier: "best",
+    estimatedPer1k: 148,
+    perMinute: null,
+  },
+  {
+    id: "text-embedding-3-small",
+    provider: "openai",
+    name: "text-embedding-3-small",
+    stages: ["embeddings"],
+    tier: "fast",
+    estimatedPer1k: 0.2,
+    perMinute: null,
+  },
+  {
+    id: "gpt-transcribe",
+    provider: "openai",
+    name: "GPT Transcribe",
+    stages: ["audio"],
+    tier: "best",
+    estimatedPer1k: 4.95,
+    perMinute: 0.0248,
+  },
+  {
+    id: "gemini-3.5-flash-lite",
+    provider: "gemini",
+    name: "Gemini 3.5 Flash-Lite",
+    stages: [...CHAT, "audio"],
+    tier: "fast",
+    estimatedPer1k: 8.4,
+    perMinute: 0.0069,
+  },
+  {
+    id: "gemini-3.8-flash",
+    provider: "gemini",
+    name: "Gemini 3.8 Flash",
+    stages: CHAT,
+    tier: "balanced",
+    estimatedPer1k: 13.5,
+    perMinute: null,
+  },
+  {
+    id: "gemini-3.1-pro-preview",
+    provider: "gemini",
+    name: "Gemini 3.1 Pro",
+    stages: CHAT,
+    tier: "best",
+    estimatedPer1k: 42,
+    perMinute: null,
+  },
+  {
+    id: "gemini-embedding-2",
+    provider: "gemini",
+    name: "Gemini Embedding 2",
+    stages: ["embeddings"],
+    tier: "balanced",
+    estimatedPer1k: 0.6,
+    perMinute: null,
+  },
 ];
 
 /** Preço de entrada + saída (US$ por milhão), como o backend compara para o rebaixamento por orçamento. */
@@ -45,6 +142,9 @@ const PRICE: Record<string, number> = {
   "gemini-3.1-pro-preview": 14,
   "gemini-embedding-2": 0.2,
 };
+
+/** Na etapa Áudio, o backend compara o custo por minuto (US$), não os tokens. */
+const AUDIO_PRICE: Record<string, number> = { "gpt-transcribe": 0.0045, "gemini-3.5-flash-lite": 0.00125 };
 
 const keyPrefix: Record<ProviderId, string> = { openai: "sk-", gemini: "AIza", anthropic: "sk-ant-" };
 
@@ -64,6 +164,7 @@ function seed(): AiConfig {
       { stage: "specialists", modelId: "claude-haiku-5-5", fallbackModelId: "gpt-5.4-mini", atCheapest: true },
       { stage: "embeddings", modelId: "text-embedding-3-small", fallbackModelId: null, atCheapest: true },
       { stage: "ocr", modelId: "claude-opus-5-5", fallbackModelId: null, atCheapest: false },
+      { stage: "audio", modelId: "gpt-transcribe", fallbackModelId: "gemini-3.5-flash-lite", atCheapest: false },
     ],
     budget: { monthlyLimit: 1500, onLimit: "alert" },
   };
@@ -86,7 +187,8 @@ function atCheapest(stage: StageId, modelId: string): boolean {
   const connected = new Set(state.providers.filter((p) => p.status === "connected").map((p) => p.id));
   const options = MODELS.filter((m) => m.stages.includes(stage) && connected.has(m.provider));
   if (!options.length || !model(modelId)) return false;
-  return PRICE[modelId] <= Math.min(...options.map((m) => PRICE[m.id]));
+  const price = stage === "audio" ? AUDIO_PRICE : PRICE;
+  return price[modelId] <= Math.min(...options.map((m) => price[m.id]));
 }
 
 export function getAiConfig() {
@@ -104,7 +206,10 @@ export function saveKey(provider: ProviderId, body: { key: string }) {
   }
   // No backend: uma chamada barata (listar modelos) para validar antes de salvar cifrada.
   if (key.includes("invalida")) {
-    throw new ApiError(422, { code: "key_rejected", message: "O provedor recusou essa chave. Ela pode ter sido revogada." });
+    throw new ApiError(422, {
+      code: "key_rejected",
+      message: "O provedor recusou essa chave. Ela pode ter sido revogada.",
+    });
   }
   const p = state.providers.find((x) => x.id === provider)!;
   Object.assign(p, {
@@ -118,7 +223,8 @@ export function saveKey(provider: ProviderId, body: { key: string }) {
 
 export function removeKey(provider: ProviderId) {
   const inUse = state.stages.filter(
-    (s) => model(s.modelId)?.provider === provider || (s.fallbackModelId && model(s.fallbackModelId)?.provider === provider),
+    (s) =>
+      model(s.modelId)?.provider === provider || (s.fallbackModelId && model(s.fallbackModelId)?.provider === provider),
   );
   if (inUse.length) {
     throw new ApiError(409, {
@@ -126,7 +232,10 @@ export function removeKey(provider: ProviderId) {
       message: "Este provedor está em uso numa etapa. Troque o modelo dessa etapa antes de remover a chave.",
     });
   }
-  Object.assign(state.providers.find((x) => x.id === provider)!, { status: "disconnected", keyMasked: null, errorMessage: null });
+  Object.assign(
+    state.providers.find((x) => x.id === provider)!,
+    { status: "disconnected", keyMasked: null, errorMessage: null },
+  );
   return getAiConfig();
 }
 
@@ -134,9 +243,13 @@ export function saveStage(stage: StageId, body: Omit<StageConfig, "atCheapest">)
   for (const id of [body.modelId, body.fallbackModelId]) {
     if (!id) continue;
     const m = model(id);
-    if (!m || !m.stages.includes(stage)) throw new ApiError(422, { code: "model_not_allowed", message: "Esse modelo não serve para esta etapa." });
+    if (!m || !m.stages.includes(stage))
+      throw new ApiError(422, { code: "model_not_allowed", message: "Esse modelo não serve para esta etapa." });
     if (state.providers.find((p) => p.id === m.provider)?.status !== "connected") {
-      throw new ApiError(422, { code: "provider_not_connected", message: "Conecte a chave do provedor antes de usar este modelo." });
+      throw new ApiError(422, {
+        code: "provider_not_connected",
+        message: "Conecte a chave do provedor antes de usar este modelo.",
+      });
     }
   }
   if (body.fallbackModelId === body.modelId) {
@@ -215,13 +328,25 @@ export function getUsage(period: UsagePeriod): Usage {
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const projected = round2(spent + last7 * (daysInMonth - today.getDate()));
 
-  const share: Record<StageId, number> = { router: 0.12, specialists: 0.74, embeddings: 0.03, ocr: 0.11 };
-  const byStage = (Object.keys(share) as StageId[]).map((stage) => ({
-    stage,
-    calls: Math.round(conversations * (stage === "router" ? 6.2 : stage === "specialists" ? 4.1 : stage === "ocr" ? 0.05 : 0.3)),
-    tokens: Math.round(totalCost * share[stage] * 52_000),
-    cost: round2(totalCost * share[stage]),
-  }));
+  const share: Record<StageId, number> = { router: 0.12, specialists: 0.72, embeddings: 0.03, ocr: 0.11, audio: 0.02 };
+  const callsPerConversation: Record<StageId, number> = {
+    router: 6.2,
+    specialists: 4.1,
+    embeddings: 0.3,
+    ocr: 0.05,
+    audio: 0.2,
+  };
+  const byStage = (Object.keys(share) as StageId[]).map((stage) => {
+    const calls = Math.round(conversations * callsPerConversation[stage]);
+    return {
+      stage,
+      calls,
+      tokens: Math.round(totalCost * share[stage] * 52_000),
+      cost: round2(totalCost * share[stage]),
+      // Áudio: ~40 s por mensagem de voz.
+      seconds: stage === "audio" ? calls * 40 : 0,
+    };
+  });
 
   const byModel = state.stages.flatMap((s) => {
     const stageCost = byStage.find((b) => b.stage === s.stage)!;

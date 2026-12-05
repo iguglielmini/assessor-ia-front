@@ -37,7 +37,10 @@ export function TimelineChart({ data }: { data: Overview["timeline"] }) {
           </div>
         ))}
 
-        <ol className="absolute top-0 right-0 bottom-0 left-10 flex items-end gap-[3px]" aria-label="Conversas por período">
+        <ol
+          className="absolute top-0 right-0 bottom-0 left-10 flex items-end gap-[3px]"
+          aria-label="Conversas por período"
+        >
           {data.map((d) => {
             const total = d.botResolved + d.handedOff;
             const botPct = (d.botResolved / max) * 100;
@@ -83,7 +86,10 @@ export function TimelineChart({ data }: { data: Overview["timeline"] }) {
 
       <div className="ml-10 flex gap-[3px]" aria-hidden="true">
         {data.map((d, i) => (
-          <span key={d.label} className="min-w-0 flex-1 text-center text-[11px] leading-tight break-words text-muted-foreground">
+          <span
+            key={d.label}
+            className="min-w-0 flex-1 text-center text-[11px] leading-tight break-words text-muted-foreground"
+          >
             {i % labelEvery === 0 ? d.label : ""}
           </span>
         ))}

@@ -23,7 +23,10 @@ export function LiveStrip() {
   ];
 
   return (
-    <section aria-labelledby="agora" className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border bg-card px-5 py-4">
+    <section
+      aria-labelledby="agora"
+      className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border bg-card px-5 py-4"
+    >
       <h2 id="agora" className="flex w-full items-center gap-2 text-sm font-semibold sm:w-auto">
         <span aria-hidden="true" className="relative flex size-2.5">
           <span className="absolute inline-flex size-full rounded-full bg-success/60 motion-safe:animate-ping" />
@@ -38,7 +41,10 @@ export function LiveStrip() {
             <dd className="font-display text-xl font-semibold tabular-nums">
               {item.value}
               {item.alert && (
-                <Link href={routes.conversations} className="ml-2 align-middle text-xs font-semibold text-primary hover:underline">
+                <Link
+                  href={routes.conversations}
+                  className="ml-2 align-middle text-xs font-semibold text-primary hover:underline"
+                >
                   Abrir fila
                 </Link>
               )}

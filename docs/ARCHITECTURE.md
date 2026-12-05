@@ -291,7 +291,7 @@ no backend, o roteador devolve a intenção social junto com as dos especialista
 Decisão 0017 do backend: nenhuma imagem ou arquivo enviado pelo cliente é lido, baixado, guardado ou
 mostrado (pode ser documento pessoal). A API guarda só o tipo e o tamanho.
 
-- Contrato: cada `Message` tem `media: {kind: "image" | "video" | "document", sizeBytes: number | null} | null`
+- Contrato: cada `Message` tem `media: {kind: "image" | "video" | "document" | "audio", sizeBytes: number | null, durationSeconds: number | null, transcribed: boolean} | null`
   (`features/conversations/types.ts`). O campo é obrigatório; `null` para mensagem comum.
 - `MessageBubble` mostra **"Imagem restrita"** (image) ou **"Arquivo restrito"** (video e document), com o
   ícone de cadeado e a explicação (`MEDIA_HELP`) ao passar o mouse e para leitor de tela. **Nunca**
@@ -302,6 +302,22 @@ mostrado (pode ser documento pessoal). A API guarda só o tipo e o tamanho.
   `tests/features/conversations/restricted-media.test.tsx`.
 - WhatsApp: se a API não conseguir apagar a mídia da conta do Twilio, a tela de Canais mostra o evento
   `media_not_deleted` (atenção, "Apague no Twilio").
+
+## Áudio do cliente
+
+Decisão 0018 do backend: o áudio que o cliente manda pelo WhatsApp ou pelo Telegram é transcrito e
+descartado. A transcrição é o `text` da mensagem e segue como uma mensagem escrita (o agente responde).
+
+- Contrato: `media: {kind: "audio", sizeBytes, durationSeconds, transcribed}`. `transcribed: false` quando
+  não deu para transcrever (falha, áudio sem fala, mais de 3 minutos): aí o `text` é um marcador técnico,
+  que a tela não mostra.
+- `MessageBubble` mostra **"Áudio · 0:42"** com o ícone de microfone e o rótulo **"Transcrição automática"**,
+  seguido do texto. Sem transcrição, "Não foi possível transcrever este áudio...". **Sem player**: o áudio
+  não existe mais e não pode ser ouvido depois. A explicação (`AUDIO_HELP`) aparece ao passar o mouse e
+  para leitor de tela.
+- Ouvir o áudio e ver fotos e arquivos ficam para a etapa futura de mídia guardada (pendência no backend).
+- Mock: a última mensagem da Larissa é um áudio transcrito de 3 s. Teste em
+  `tests/features/conversations/audio-message.test.tsx`.
 
 ## Canais
 
@@ -368,12 +384,13 @@ da plataforma. Duas abas:
 
 | Aba | O que tem |
 |---|---|
-| Uso e custo | período (7 dias, 30 dias, este mês); orçamento do mês com previsão no ritmo dos últimos 7 dias e aviso a partir de 80% ou quando a previsão passa do limite; custo, conversas e custo por conversa resolvida pela IA, com variação; **economia com cache** do período (some quando não houve cache; diz quanto custou a mais quando gravar pesou mais que ler); custo por dia empilhado por provedor (mesmas três cores validadas do Painel, com tabela); custo por etapa e por modelo, com as chamadas que caíram no modelo reserva |
-| Provedores e modelos | um cartão por provedor (validar, trocar e remover a chave, que volta só mascarada); modelo principal e reserva por etapa (Recepção, Assistentes, Leitura de documentos, Leitura de imagens), só com modelos que servem para a etapa e cujo provedor tem chave, com nível e custo estimado por mil conversas. O cartão "Assistentes" explica que a revisão das respostas e a junta de vários assuntos usam o mesmo modelo; orçamento mensal e o que fazer ao chegar nele. Com "trocar para os modelos mais econômicos", a tela avisa quais etapas já estão no mais econômico (`atCheapest`): nelas, só o aviso vale |
+| Uso e custo | período (7 dias, 30 dias, este mês); orçamento do mês com previsão no ritmo dos últimos 7 dias e aviso a partir de 80% ou quando a previsão passa do limite; custo, conversas e custo por conversa resolvida pela IA, com variação; **economia com cache** do período (some quando não houve cache; diz quanto custou a mais quando gravar pesou mais que ler); custo por dia empilhado por provedor (mesmas três cores validadas do Painel, com tabela); custo por etapa (na etapa Áudio, os minutos transcritos, de `byStage[].seconds`) e por modelo, com as chamadas que caíram no modelo reserva |
+| Provedores e modelos | um cartão por provedor (validar, trocar e remover a chave, que volta só mascarada); modelo principal e reserva por etapa (Recepção, Assistentes, Leitura de documentos, Leitura de imagens, Áudio), só com modelos que servem para a etapa e cujo provedor tem chave, com nível e custo estimado por mil conversas (na etapa Áudio, custo por minuto de áudio, `perMinute`). O cartão "Assistentes" explica que a revisão das respostas e a junta de vários assuntos usam o mesmo modelo; orçamento mensal e o que fazer ao chegar nele. Com "trocar para os modelos mais econômicos", a tela avisa quais etapas já estão no mais econômico (`atCheapest`): nelas, só o aviso vale |
 
 **Padrão de empresa nova** (igual ao backend, decisão 0016 de lá): Recepção e Assistentes em Claude Haiku 5.5
 com GPT-5.4 mini de reserva, Leitura de documentos em text-embedding-3-small e Leitura de imagens em
-Claude Opus 5.5. A API simulada usa o mesmo catálogo de modelos do backend.
+Claude Opus 5.5, Áudio em GPT Transcribe com Gemini 3.5 Flash-Lite de reserva. A API simulada usa o mesmo
+catálogo de modelos do backend.
 
 Trocar o modelo de uma etapa vale na hora, com confirmação (na leitura de documentos, avisa que os
 documentos precisam ser lidos de novo). O backend recusa remover a chave de um provedor em uso
@@ -386,8 +403,8 @@ resposta dos provedores (`usage_metadata` no LangChain). O front só lê agregad
 
 | Contrato | Uso |
 |---|---|
-| `GET /ai/config` | provedores (chave mascarada), catálogo de modelos com preço, modelo por etapa (com `atCheapest`: o principal já é o mais barato entre os provedores conectados) e orçamento |
-| `GET /ai/usage?period=7d\|30d\|month` | agregados do período, mês corrente, quebras por dia, etapa e modelo, e `cache: {readTokens, writeTokens, savings}` (economia em reais, pode ser negativa) |
+| `GET /ai/config` | provedores (chave mascarada), catálogo de modelos com preço (`perMinute` nos que transcrevem áudio), modelo por etapa (com `atCheapest`: o principal já é o mais barato entre os provedores conectados; no Áudio, pelo custo por minuto) e orçamento |
+| `GET /ai/usage?period=7d\|30d\|month` | agregados do período, mês corrente, quebras por dia, etapa (com `seconds` de áudio) e modelo, e `cache: {readTokens, writeTokens, savings}` (economia em reais, pode ser negativa) |
 | `PUT /ai/providers/{provider}` (`key`), `DELETE /ai/providers/{provider}` | validar e salvar, ou remover, a chave |
 | `PUT /ai/stages/{stage}` (`modelId`, `fallbackModelId`) | modelo da etapa |
 | `PUT /ai/budget` (`monthlyLimit`, `onLimit: alert\|downgrade`) | orçamento |

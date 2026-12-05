@@ -18,7 +18,7 @@ const media = (kind: "image" | "video" | "document", sizeBytes: number | null = 
   createdAt: "2026-12-05T12:00:00.000Z",
   authorName: null,
   agentLabel: null,
-  media: { kind, sizeBytes },
+  media: { kind, sizeBytes, durationSeconds: null, transcribed: false },
 });
 
 describe("mídia restrita na conversa", () => {
@@ -57,12 +57,21 @@ describe("mídia restrita na conversa", () => {
   });
 
   it("o contrato traz só o tipo e o tamanho", () => {
-    expect(messageSchema.parse(media("document")).media).toEqual({ kind: "document", sizeBytes: null });
+    expect(messageSchema.parse(media("document")).media).toEqual({
+      kind: "document",
+      sizeBytes: null,
+      durationSeconds: null,
+      transcribed: false,
+    });
     // O campo é obrigatório (nulo quando não é mídia) e o tipo é fechado.
     const { media: _omitted, ...withoutMedia } = media("image");
     expect(messageSchema.safeParse(withoutMedia).success).toBe(false);
-    expect(messageSchema.safeParse({ ...media("image"), media: { kind: "audio", sizeBytes: null } }).success).toBe(false);
-    expect(messageSchema.safeParse({ ...media("image"), media: { kind: "image", sizeBytes: -1 } }).success).toBe(false);
+    const valid = { kind: "image", sizeBytes: null, durationSeconds: null, transcribed: false };
+    expect(messageSchema.safeParse({ ...media("image"), media: { ...valid, kind: "sticker" } }).success).toBe(false);
+    expect(messageSchema.safeParse({ ...media("image"), media: { ...valid, sizeBytes: -1 } }).success).toBe(false);
+    expect(messageSchema.safeParse({ ...media("image"), media: { kind: "image", sizeBytes: null } }).success).toBe(
+      false,
+    );
   });
 });
 

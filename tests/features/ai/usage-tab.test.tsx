@@ -63,7 +63,10 @@ describe("aba de uso de IA", () => {
   });
 
   it("mostra erro e tenta novamente ao solicitar", async () => {
-    const usage = jest.spyOn(aiApi, "usage").mockRejectedValueOnce(new Error("offline")).mockResolvedValue(getUsage("month"));
+    const usage = jest
+      .spyOn(aiApi, "usage")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(getUsage("month"));
     renderUsageTab();
 
     fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));

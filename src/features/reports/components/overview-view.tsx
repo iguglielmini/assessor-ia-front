@@ -104,7 +104,12 @@ export function OverviewView() {
               table={
                 <DataTable
                   headers={["Motivo", "Automático", "Manual", "Total"]}
-                  rows={data.handoffReasons.map((r) => [handoffReasonLabels[r.reason], r.auto, r.manual, r.auto + r.manual])}
+                  rows={data.handoffReasons.map((r) => [
+                    handoffReasonLabels[r.reason],
+                    r.auto,
+                    r.manual,
+                    r.auto + r.manual,
+                  ])}
                 />
               }
             >
@@ -129,7 +134,12 @@ function Kpis({ data }: { data: Overview }) {
   const k = data.kpis;
   return (
     <section aria-label="Indicadores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-      <KpiTile label="Conversas" value={formatInt(k.conversations.value)} current={k.conversations.value} previous={k.conversations.previous} />
+      <KpiTile
+        label="Conversas"
+        value={formatInt(k.conversations.value)}
+        current={k.conversations.value}
+        previous={k.conversations.previous}
+      />
       <KpiTile
         label="Resolvidas pelo bot"
         value={formatPercent(k.botResolutionRate.value)}
@@ -157,7 +167,12 @@ function Kpis({ data }: { data: Overview }) {
         previous={k.p95FirstResponseMs.previous}
         hint="p95"
       />
-      <KpiTile label="Execuções com falha" value={formatInt(k.failedRuns.value)} current={k.failedRuns.value} previous={k.failedRuns.previous} />
+      <KpiTile
+        label="Execuções com falha"
+        value={formatInt(k.failedRuns.value)}
+        current={k.failedRuns.value}
+        previous={k.failedRuns.previous}
+      />
     </section>
   );
 }
@@ -182,13 +197,17 @@ function AgentsCard({ agents }: { agents: Overview["agents"] }) {
             {agents.map((a) => (
               <tr key={a.id} className="border-b last:border-0">
                 <td className="py-3 pr-3">
-                  <span className="font-semibold">{a.name}</span> <span className="text-muted-foreground">{a.version}</span>
+                  <span className="font-semibold">{a.name}</span>{" "}
+                  <span className="text-muted-foreground">{a.version}</span>
                 </td>
                 <td className="px-3 py-3 text-right tabular-nums">{formatInt(a.conversations)}</td>
                 <td className="px-3 py-3">
                   <span className="flex items-center gap-2">
                     <span className="h-2 w-24 overflow-hidden rounded-full" style={fill("track")} aria-hidden="true">
-                      <span className="block h-full rounded-full" style={{ ...fill("bot"), width: formatPercent(a.resolutionRate) }} />
+                      <span
+                        className="block h-full rounded-full"
+                        style={{ ...fill("bot"), width: formatPercent(a.resolutionRate) }}
+                      />
                     </span>
                     <span className="tabular-nums">{formatPercent(a.resolutionRate)}</span>
                   </span>
@@ -224,12 +243,16 @@ function TopDocumentsCard({ docs }: { docs: Overview["knowledge"]["topDocuments"
           <li key={d.id} className="flex flex-col gap-1.5">
             <span className="flex items-baseline justify-between gap-3 text-sm">
               <span className="min-w-0 truncate">
-                <span className="font-semibold">{d.title}</span> <span className="text-muted-foreground">· {d.base}</span>
+                <span className="font-semibold">{d.title}</span>{" "}
+                <span className="text-muted-foreground">· {d.base}</span>
               </span>
               <span className="shrink-0 tabular-nums">{formatInt(d.citations)}</span>
             </span>
             <span className="h-1.5 overflow-hidden rounded-full" style={fill("track")} aria-hidden="true">
-              <span className="block h-full rounded-full" style={{ ...fill("bot"), width: `${(d.citations / max) * 100}%` }} />
+              <span
+                className="block h-full rounded-full"
+                style={{ ...fill("bot"), width: `${(d.citations / max) * 100}%` }}
+              />
             </span>
           </li>
         ))}

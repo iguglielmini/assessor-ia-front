@@ -41,9 +41,13 @@ export const stageInfo: Record<StageId, { label: string; help: string }> = {
     label: "Leitura de imagens",
     help: "Extrai o texto de fotos e PDFs escaneados enviados no Conhecimento.",
   },
+  audio: {
+    label: "Áudio",
+    help: "Transcreve os áudios que os clientes mandam pelo WhatsApp e pelo Telegram (até 3 minutos). O áudio é descartado depois e a transcrição segue como uma mensagem escrita. Cobrado por minuto de áudio.",
+  },
 };
 
-export const STAGES: StageId[] = ["router", "specialists", "embeddings", "ocr"];
+export const STAGES: StageId[] = ["router", "specialists", "embeddings", "ocr", "audio"];
 
 export const tierLabels: Record<AiModel["tier"], string> = {
   fast: "Rápido e econômico",

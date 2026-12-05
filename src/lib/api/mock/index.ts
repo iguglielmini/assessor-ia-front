@@ -245,7 +245,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     const prov = path.match(/^\/ai\/providers\/(openai|gemini|anthropic)$/);
     if (prov && method === "PUT") return saveKey(prov[1] as "openai", body as { key: string });
     if (prov && method === "DELETE") return removeKey(prov[1] as "openai");
-    const stage = path.match(/^\/ai\/stages\/(router|specialists|embeddings|ocr)$/);
+    const stage = path.match(/^\/ai\/stages\/(router|specialists|embeddings|ocr|audio)$/);
     if (stage && method === "PUT") return saveStage(stage[1] as "router", body as Parameters<typeof saveStage>[1]);
   }
 

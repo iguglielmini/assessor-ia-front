@@ -38,7 +38,8 @@ describe("painel de relatórios", () => {
   });
 
   it("exibe uma mensagem de erro e permite tentar novamente", async () => {
-    const overview = jest.spyOn(reportsApi, "overview")
+    const overview = jest
+      .spyOn(reportsApi, "overview")
       .mockRejectedValueOnce(new Error("offline"))
       .mockImplementation(async (period) => mockOverview(period));
     renderOverview();

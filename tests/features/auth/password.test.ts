@@ -14,7 +14,9 @@ describe("regras de senha", () => {
   it("gera senha provisória com formato fácil de transmitir e que passa nas regras", () => {
     const password = generateTemporaryPassword();
 
-    expect(password).toMatch(/^[bcdfghjkmnpqrstvwxyz][aeiou][bcdfghjkmnpqrstvwxyz][aeiou]-[2-9]{4}-[bcdfghjkmnpqrstvwxyz][aeiou][bcdfghjkmnpqrstvwxyz][aeiou]$/);
+    expect(password).toMatch(
+      /^[bcdfghjkmnpqrstvwxyz][aeiou][bcdfghjkmnpqrstvwxyz][aeiou]-[2-9]{4}-[bcdfghjkmnpqrstvwxyz][aeiou][bcdfghjkmnpqrstvwxyz][aeiou]$/,
+    );
     expect(isStrongPassword(password)).toBe(true);
   });
 

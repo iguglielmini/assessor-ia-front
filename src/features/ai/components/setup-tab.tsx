@@ -238,7 +238,10 @@ function StageRow({ stage, config }: { stage: StageId; config: AiConfig }) {
               .filter((m) => m.provider === p && (!withNone || m.id !== modelId))
               .map((m) => (
                 <SelectItem key={m.id} value={m.id}>
-                  {m.name} · {tierLabels[m.tier]} · {formatBRL(m.estimatedPer1k)} a cada mil conversas
+                  {m.name} · {tierLabels[m.tier]} ·{" "}
+                  {stage === "audio" && m.perMinute != null
+                    ? `${formatBRL(m.perMinute)} por minuto de áudio`
+                    : `${formatBRL(m.estimatedPer1k)} a cada mil conversas`}
                 </SelectItem>
               ))}
           </SelectGroup>

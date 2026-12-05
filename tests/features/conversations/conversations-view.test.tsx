@@ -37,7 +37,9 @@ describe("tela de Conversas", () => {
     await user.click(within(dialog).getByRole("button", { name: /Transferir/ }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await screen.findByText(/^Na fila agora · Reclamação ou insatisfação\. Assuma para responder/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Na fila agora · Reclamação ou insatisfação\. Assuma para responder/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Manual, por Bianca/)).toBeInTheDocument();
   });
 
