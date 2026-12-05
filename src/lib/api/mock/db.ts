@@ -49,10 +49,10 @@ export function seedConversations(): ConversationDetail[] {
       assignee: null,
       handoff: null,
       messages: [
-        { id: "m1", author: "customer", text: "Oi, o tênis Trilha Pro que comprei veio com a sola descolando.", createdAt: minutesAgo(9), authorName: null, agentLabel: null },
-        { id: "m2", author: "bot", text: "Que pena, João! Posso te ajudar com a troca. Pode me passar o número do pedido?", createdAt: minutesAgo(8), authorName: null, agentLabel: "Vendas v3" },
-        { id: "m3", author: "customer", text: "Já mandei o número três vezes e ninguém resolve. Quero meu dinheiro de volta.", createdAt: minutesAgo(5), authorName: null, agentLabel: null },
-        { id: "m4", author: "bot", text: "Entendo, João. Para seguir com o reembolso, preciso confirmar o número do pedido.", createdAt: minutesAgo(5), authorName: null, agentLabel: "Vendas v3" },
+        { id: "m1", author: "customer", text: "Oi, o tênis Trilha Pro que comprei veio com a sola descolando.", createdAt: minutesAgo(9), authorName: null, agentLabel: null, media: null },
+        { id: "m2", author: "bot", text: "Que pena, João! Posso te ajudar com a troca. Pode me passar o número do pedido?", createdAt: minutesAgo(8), authorName: null, agentLabel: "Vendas v3", media: null },
+        { id: "m3", author: "customer", text: "Já mandei o número três vezes e ninguém resolve. Quero meu dinheiro de volta.", createdAt: minutesAgo(5), authorName: null, agentLabel: null, media: null },
+        { id: "m4", author: "bot", text: "Entendo, João. Para seguir com o reembolso, preciso confirmar o número do pedido.", createdAt: minutesAgo(5), authorName: null, agentLabel: "Vendas v3", media: null },
       ],
     }),
     conversation({
@@ -64,10 +64,10 @@ export function seedConversations(): ConversationDetail[] {
       assignee: null,
       handoff: { origin: "auto", reason: "system_action", note: "O agente não tem ferramenta para consultar pedidos.", requestedBy: null, at: minutesAgo(12) },
       messages: [
-        { id: "m1", author: "customer", text: "Oi! Comprei a sandália Brisa 37 no pedido 1187 e ficou pequena. Quero trocar pelo 38.", createdAt: minutesAgo(14), authorName: null, agentLabel: null },
-        { id: "m2", author: "bot", text: "Claro, Larissa! A primeira troca de tamanho é gratuita em até 30 dias. Vou chamar alguém da equipe para gerar sua etiqueta.", createdAt: minutesAgo(13), authorName: null, agentLabel: "Vendas v3" },
-        { id: "m3", author: "system", text: "Transbordo automático · precisa de ação no sistema", createdAt: minutesAgo(12), authorName: null, agentLabel: null },
-        { id: "m4", author: "customer", text: "Tudo bem, obrigada!", createdAt: minutesAgo(11), authorName: null, agentLabel: null },
+        { id: "m1", author: "customer", text: "Oi! Comprei a sandália Brisa 37 no pedido 1187 e ficou pequena. Quero trocar pelo 38.", createdAt: minutesAgo(14), authorName: null, agentLabel: null, media: null },
+        { id: "m2", author: "bot", text: "Claro, Larissa! A primeira troca de tamanho é gratuita em até 30 dias. Vou chamar alguém da equipe para gerar sua etiqueta.", createdAt: minutesAgo(13), authorName: null, agentLabel: "Vendas v3", media: null },
+        { id: "m3", author: "system", text: "Transbordo automático · precisa de ação no sistema", createdAt: minutesAgo(12), authorName: null, agentLabel: null, media: null },
+        { id: "m4", author: "customer", text: "Tudo bem, obrigada!", createdAt: minutesAgo(11), authorName: null, agentLabel: null, media: null },
       ],
     }),
     conversation({
@@ -79,8 +79,11 @@ export function seedConversations(): ConversationDetail[] {
       assignee: { id: "u_carlos", name: "Carlos Nunes" },
       handoff: { origin: "manual", reason: "complaint", note: null, requestedBy: "Marina Souza", at: minutesAgo(40) },
       messages: [
-        { id: "m1", author: "customer", text: "Minha bota chegou com a caixa amassada.", createdAt: minutesAgo(45), authorName: null, agentLabel: null },
-        { id: "m2", author: "agent", text: "Oi, Rafael! Já gerei a etiqueta de troca e te mandei por aqui.", createdAt: minutesAgo(30), authorName: "Carlos Nunes", agentLabel: null },
+        { id: "m1", author: "customer", text: "Minha bota chegou com a caixa amassada.", createdAt: minutesAgo(45), authorName: null, agentLabel: null, media: null },
+        // Foto da caixa: não é baixada nem mostrada (decisão 0017 do backend); fica o marcador e o aviso.
+        { id: "m1b", author: "customer", text: "[o cliente enviou uma imagem, que não é lida por segurança]", createdAt: minutesAgo(44), authorName: null, agentLabel: null, media: { kind: "image", sizeBytes: 184_320 } },
+        { id: "m1c", author: "bot", text: "Por segurança, não recebemos fotos nem arquivos por aqui, e nunca envie documentos pessoais. Pode escrever ou mandar um áudio com a sua dúvida?", createdAt: minutesAgo(44), authorName: null, agentLabel: "Aviso de segurança", media: null },
+        { id: "m2", author: "agent", text: "Oi, Rafael! Já gerei a etiqueta de troca e te mandei por aqui.", createdAt: minutesAgo(30), authorName: "Carlos Nunes", agentLabel: null, media: null },
       ],
     }),
   ];

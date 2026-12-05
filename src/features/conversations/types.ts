@@ -41,14 +41,28 @@ export const conversationSummarySchema = z.object({
   handoff: handoffSchema.nullable(),
 });
 
+/**
+ * Foto, vídeo ou arquivo que o cliente mandou pelo Telegram ou WhatsApp. Não é baixado, lido nem
+ * guardado (decisão 0017 do backend): só o tipo e o tamanho, quando o canal informa. Sem nome de
+ * arquivo, link nem miniatura.
+ */
+export const mediaKindSchema = z.enum(["image", "video", "document"]);
+
+export const mediaSchema = z.object({
+  kind: mediaKindSchema,
+  sizeBytes: z.number().int().nonnegative().nullable(),
+});
+
 export const messageSchema = z.object({
   id: z.string(),
   author: z.enum(["customer", "bot", "agent", "system"]),
+  /** Numa mensagem com `media`, é o marcador fixo ("[o cliente enviou uma imagem, ...]"). */
   text: z.string(),
   createdAt: z.iso.datetime(),
   authorName: z.string().nullable(),
   /** Para mensagens do bot: agente e versão que responderam. */
   agentLabel: z.string().nullable(),
+  media: mediaSchema.nullable(),
 });
 
 export const conversationDetailSchema = conversationSummarySchema.extend({
@@ -63,6 +77,7 @@ export type Handoff = z.infer<typeof handoffSchema>;
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
 export type ConversationDetail = z.infer<typeof conversationDetailSchema>;
 export type Message = z.infer<typeof messageSchema>;
+export type MediaKind = z.infer<typeof mediaKindSchema>;
 
 export type ConversationFilter = "all" | "queue" | "mine" | "bot";
 

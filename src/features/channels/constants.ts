@@ -15,6 +15,7 @@ export const eventTone: Record<EventKind, BadgeVariant> = {
   invalid_signature: "danger",
   send_failed: "danger",
   uncertain_delivery: "warning",
+  media_not_deleted: "warning",
 };
 
 /** Resultado padrão, quando o evento não traz um próprio. */
@@ -27,6 +28,7 @@ export const eventResult: Record<EventKind, string> = {
   invalid_signature: "Bloqueado",
   send_failed: "Não enviado",
   uncertain_delivery: "Confira a entrega",
+  media_not_deleted: "Apague no Twilio",
 };
 
 /**
@@ -41,7 +43,14 @@ export const eventHelp: Partial<Record<EventKind, string>> = {
   uncertain_delivery:
     "A resposta foi enviada, mas o canal não confirmou a entrega a tempo. Abra a conversa e confira se o cliente recebeu antes de reenviar.",
   send_failed: "O canal recusou o envio. A conversa foi para a fila da equipe para alguém responder.",
+  media_not_deleted:
+    "O cliente mandou uma foto ou um arquivo pelo WhatsApp. Ele não foi aberto, mas ficou guardado no Twilio porque não deu para apagar. Apague pelo Console do Twilio, em Messaging > Logs.",
 };
 
 /** Eventos que pedem atenção de alguém. */
-export const attentionKinds: EventKind[] = ["invalid_signature", "uncertain_delivery", "send_failed"];
+export const attentionKinds: EventKind[] = [
+  "invalid_signature",
+  "uncertain_delivery",
+  "send_failed",
+  "media_not_deleted",
+];

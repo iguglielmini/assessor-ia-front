@@ -1,8 +1,20 @@
+import { Lock } from "lucide-react";
+
 import { RichText } from "@/components/ui/rich-text";
 import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import type { Message } from "../types";
+import type { MediaKind, Message } from "../types";
+
+const MEDIA_LABEL: Record<MediaKind, string> = {
+  image: "Imagem restrita",
+  video: "Arquivo restrito",
+  document: "Arquivo restrito",
+};
+
+/** Explicação ao passar o mouse (e para leitores de tela). */
+export const MEDIA_HELP =
+  "Por segurança, fotos e arquivos enviados pelo cliente não são abertos nem guardados: podem ser documentos pessoais. O cliente recebeu um aviso para escrever ou mandar áudio.";
 
 export function MessageBubble({ message }: { message: Message }) {
   if (message.author === "system") {
@@ -23,7 +35,17 @@ export function MessageBubble({ message }: { message: Message }) {
 
   return (
     <div className={cn("flex max-w-[80%] flex-col gap-1", fromCustomer ? "self-start" : "items-end self-end")}>
-      {message.author === "bot" ? (
+      {message.media ? (
+        // Sem miniatura, link nem nome de arquivo: o arquivo nunca foi baixado.
+        <p
+          title={MEDIA_HELP}
+          className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-dashed bg-muted px-3.5 py-2.5 text-sm text-muted-foreground"
+        >
+          <Lock aria-hidden className="size-4 shrink-0" />
+          <span>{MEDIA_LABEL[message.media.kind]}</span>
+          <span className="sr-only">. {MEDIA_HELP}</span>
+        </p>
+      ) : message.author === "bot" ? (
         // O bot escreve com parágrafos, listas e negrito.
         <RichText
           text={message.text}

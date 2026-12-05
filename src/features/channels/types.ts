@@ -69,6 +69,8 @@ export const eventKindSchema = z.enum([
   "send_failed",
   "connected",
   "test_sent",
+  /** A mídia que o cliente mandou pelo WhatsApp não foi apagada da conta do Twilio. */
+  "media_not_deleted",
 ]);
 
 export const channelEventSchema = z.object({

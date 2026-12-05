@@ -286,6 +286,23 @@ Cumprimento seguido de pergunta ("Bom dia! Quanto custa o Trilha Pro?") segue pa
 assistentes só com a pergunta. No simulador isso é por expressão regular no começo da mensagem;
 no backend, o roteador devolve a intenção social junto com as dos especialistas.
 
+## Foto, vídeo e arquivo do cliente
+
+Decisão 0017 do backend: nenhuma imagem ou arquivo enviado pelo cliente é lido, baixado, guardado ou
+mostrado (pode ser documento pessoal). A API guarda só o tipo e o tamanho.
+
+- Contrato: cada `Message` tem `media: {kind: "image" | "video" | "document", sizeBytes: number | null} | null`
+  (`features/conversations/types.ts`). O campo é obrigatório; `null` para mensagem comum.
+- `MessageBubble` mostra **"Imagem restrita"** (image) ou **"Arquivo restrito"** (video e document), com o
+  ícone de cadeado e a explicação (`MEDIA_HELP`) ao passar o mouse e para leitor de tela. **Nunca**
+  miniatura, link, player ou nome de arquivo; o texto técnico do marcador também não aparece.
+- Logo depois, o bot manda o aviso de segurança (rótulo "Aviso de segurança"). Com legenda, a legenda
+  aparece como mensagem comum, respondida pelo agente.
+- Mock: a conversa do Rafael (Telegram) tem uma foto e o aviso. Teste em
+  `tests/features/conversations/restricted-media.test.tsx`.
+- WhatsApp: se a API não conseguir apagar a mídia da conta do Twilio, a tela de Canais mostra o evento
+  `media_not_deleted` (atenção, "Apague no Twilio").
+
 ## Canais
 
 `src/features/channels`, em `/canais`, para o administrador (`channels:manage`). Um cartão por
@@ -297,7 +314,7 @@ eventos recentes embaixo.
 | Telegram | passo a passo: criar o bot no @BotFather, colar e **validar** o token (getMe, não salva), **conectar** (salva cifrado e registra o webhook com `secret_token`). Conectado: dados mascarados, enviar teste (vai para a última pessoa que falou com o bot) e desconectar |
 | WhatsApp (Twilio Sandbox) | 1. Account SID, Auth Token e código do Sandbox, validados na API do Twilio. 2. URL do webhook para colar em "When a message comes in". 3. `join código` pelo celular, com link `wa.me` pronto. Uma única **verificação** confirma 2 e 3: o join chegou ao webhook com assinatura válida |
 | Chat interno | sempre ativo, sem configuração. "Abrir chat de teste" leva ao teste da tela de Agentes |
-| Eventos | atualizam a cada 10 s. Filtro "Pedem atenção". Duplicado, assinatura inválida, envio incerto e envio recusado têm uma explicação simples na própria linha |
+| Eventos | atualizam a cada 10 s. Filtro "Pedem atenção". Duplicado, assinatura inválida, envio incerto, envio recusado e mídia não apagada no Twilio têm uma explicação simples na própria linha |
 
 | Contrato | Uso |
 |---|---|
@@ -307,7 +324,7 @@ eventos recentes embaixo.
 | `POST /channels/whatsapp` (`accountSid`, `authToken`, `joinCode`) | salva as credenciais validadas |
 | `POST /channels/whatsapp/verify` | 409 `not_joined` com orientação, ou o estado conectado |
 | `POST /channels/{telegram\|whatsapp}/test`, `DELETE /channels/{telegram\|whatsapp}` | teste e desconexão |
-| `GET /channels/events?limit=20` | `{at, channel, kind, summary, result}`; `kind` em received, replied, duplicate, invalid_signature, uncertain_delivery, send_failed, connected, test_sent |
+| `GET /channels/events?limit=20` | `{at, channel, kind, summary, result}`; `kind` em received, replied, duplicate, invalid_signature, uncertain_delivery, send_failed, media_not_deleted, connected, test_sent |
 
 **Para o backend.** Deduplicar pela chave do provedor (`update_id` no Telegram, `MessageSid` no
 Twilio) antes de enfileirar. Validar `X-Telegram-Bot-Api-Secret-Token` e `X-Twilio-Signature`

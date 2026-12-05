@@ -76,8 +76,8 @@ function findConversation(list: ConversationDetail[], id: string) {
   return conversation;
 }
 
-function push(conversation: ConversationDetail, message: Omit<Message, "id" | "createdAt">) {
-  const created: Message = { ...message, id: nextId("m"), createdAt: new Date().toISOString() };
+function push(conversation: ConversationDetail, message: Omit<Message, "id" | "createdAt" | "media">) {
+  const created: Message = { ...message, media: null, id: nextId("m"), createdAt: new Date().toISOString() };
   conversation.messages.push(created);
   conversation.lastMessage = created.text;
   conversation.lastMessageAt = created.createdAt;
