@@ -31,7 +31,7 @@ export const stageInfo: Record<StageId, { label: string; help: string }> = {
   },
   specialists: {
     label: "Assistentes",
-    help: "Escrevem as respostas para o cliente. É onde a qualidade mais aparece.",
+    help: "Escrevem as respostas para o cliente. A revisão das respostas e a junta de vários assuntos usam este mesmo modelo. É onde a qualidade mais aparece.",
   },
   embeddings: {
     label: "Leitura de documentos",

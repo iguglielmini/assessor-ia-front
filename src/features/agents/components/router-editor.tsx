@@ -1,10 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Plus, X } from "lucide-react";
+import { Controller, useForm, type FieldErrors } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,7 +14,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/errors";
 
 import { useSaveRouter } from "../hooks";
-import { routerFormSchema, type AgentsConfig, type RouterForm } from "../types";
+import {
+  MAX_ALWAYS_HUMAN,
+  MAX_ALWAYS_HUMAN_LENGTH,
+  routerFormSchema,
+  type AgentsConfig,
+  type RouterForm,
+} from "../types";
 
 /** Tela que o editor mostra: as regras de conduta, ou a recepção (e o que fazer quando não resolve). */
 export type RouterSection = "rules" | "reception";
@@ -232,6 +240,17 @@ export function RouterEditor({ router, section }: { router: AgentsConfig["router
                 <p className="text-xs text-muted-foreground">
                   Resposta barrada pela revisão das regras de conduta sempre vai para a equipe.
                 </p>
+                <Controller
+                  control={form.control}
+                  name="handoffRules.alwaysHuman"
+                  render={({ field }) => (
+                    <AlwaysHumanList
+                      value={field.value}
+                      onChange={field.onChange}
+                      errors={errors.handoffRules?.alwaysHuman}
+                    />
+                  )}
+                />
               </Group>
             </div>
           </>
@@ -289,5 +308,99 @@ function CheckRow({
         </Label>
       )}
     />
+  );
+}
+
+type ListErrors = NonNullable<FieldErrors<RouterForm>["handoffRules"]>["alwaysHuman"];
+
+/**
+ * Regras de encaminhamento da empresa: situações em que uma pessoa assume direto, antes de qualquer
+ * assistente. Lista curta (até 10), uma situação por linha, editada no lugar.
+ */
+function AlwaysHumanList({
+  value,
+  onChange,
+  errors,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  errors: ListErrors;
+}) {
+  const full = value.length >= MAX_ALWAYS_HUMAN;
+  const listError = errors?.message ?? errors?.root?.message;
+
+  const add = () => {
+    onChange([...value, ""]);
+    // Foca o campo novo depois que ele aparece.
+    const index = value.length;
+    requestAnimationFrame(() => document.getElementById(`always-human-${index}`)?.focus());
+  };
+
+  return (
+    <fieldset className="flex flex-col gap-2 rounded-lg border p-4">
+      <legend className="px-1 text-sm font-semibold">Passar direto para uma pessoa quando…</legend>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Situações da sua empresa, escritas do seu jeito (ex.: “o cliente menciona Procon ou advogado”, “assunto de
+        saúde, como alergia”). Valem antes de qualquer assistente: a conversa vai direto para a fila.
+      </p>
+      {value.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-label="Situações da empresa">
+          {value.map((rule, index) => {
+            const error = errors?.[index]?.message;
+            const id = `always-human-${index}`;
+            return (
+              <li key={index} className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor={id} className="sr-only">
+                    Situação {index + 1}
+                  </Label>
+                  <Input
+                    id={id}
+                    value={rule}
+                    onChange={(e) => onChange(value.map((r, i) => (i === index ? e.target.value : r)))}
+                    placeholder="Ex.: o cliente menciona Procon ou advogado"
+                    aria-invalid={!!error}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remover situação ${index + 1}`}
+                    onClick={() => onChange(value.filter((_, i) => i !== index))}
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </Button>
+                </div>
+                <p
+                  className={rule.trim().length > MAX_ALWAYS_HUMAN_LENGTH ? "text-xs text-danger" : "sr-only"}
+                  aria-live="polite"
+                >
+                  {rule.trim().length > MAX_ALWAYS_HUMAN_LENGTH
+                    ? `${rule.trim().length} de ${MAX_ALWAYS_HUMAN_LENGTH} caracteres`
+                    : ""}
+                </p>
+                {error && (
+                  <p id={`${id}-error`} className="text-xs text-danger">
+                    {error}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button type="button" variant="outline" size="sm" disabled={full} onClick={add}>
+          <Plus aria-hidden="true" className="size-4" />
+          Adicionar situação
+        </Button>
+        <span className="text-xs text-muted-foreground" aria-live="polite">
+          {value.length} de {MAX_ALWAYS_HUMAN}
+          {full ? " · limite atingido" : ""}
+        </span>
+      </div>
+      {listError && <p className="text-xs text-danger">{listError}</p>}
+    </fieldset>
   );
 }

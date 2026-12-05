@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, ExternalLink, KeyRound } from "lucide-react";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -277,6 +277,13 @@ function StageRow({ stage, config }: { stage: StageId; config: AiConfig }) {
           )}
         </div>
       </div>
+      {config.budget.onLimit === "downgrade" && current.atCheapest && (
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <CircleAlert aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+          Esta etapa já está no modelo mais econômico: ao chegar no limite do orçamento, nada muda nela e só o aviso
+          vale.
+        </p>
+      )}
       {dirty && (
         <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
           <span className="mr-auto text-sm text-warning">Alteração não salva</span>
@@ -330,6 +337,8 @@ function StageRow({ stage, config }: { stage: StageId; config: AiConfig }) {
   );
 }
 
+const listFormat = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" });
+
 function BudgetSection({ config }: { config: AiConfig }) {
   const save = useSaveBudget();
   const defaults: BudgetForm = {
@@ -338,6 +347,10 @@ function BudgetSection({ config }: { config: AiConfig }) {
   };
   const form = useForm<BudgetForm>({ resolver: zodResolver(budgetFormSchema), defaultValues: defaults });
   const { errors, isDirty } = form.formState;
+  const onLimit = useWatch({ control: form.control, name: "onLimit" });
+  // Etapas em que rebaixar não muda nada: o principal já é o mais econômico (o backend calcula).
+  const cheapest = config.stages.filter((s) => s.atCheapest).map((s) => stageInfo[s.stage].label);
+  const allCheapest = cheapest.length === config.stages.length;
 
   const onSubmit = form.handleSubmit((values) => {
     const limit = values.limit === "" ? null : Number(values.limit.replace(",", "."));
@@ -385,6 +398,16 @@ function BudgetSection({ config }: { config: AiConfig }) {
             )}
           />
         </fieldset>
+        {onLimit === "downgrade" && cheapest.length > 0 && (
+          <p role="status" className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2.5 text-sm">
+            <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+            <span>
+              {allCheapest
+                ? "Todas as etapas já estão no modelo mais econômico: trocar de modelo não muda nada e, ao chegar no limite, só o aviso vale."
+                : `${listFormat.format(cheapest)} já ${cheapest.length === 1 ? "está" : "estão"} no modelo mais econômico: ${cheapest.length === 1 ? "nela" : "nelas"}, trocar de modelo não muda nada e só o aviso vale.`}
+            </span>
+          </p>
+        )}
         {save.isError && (
           <p role="alert" className="text-sm text-danger">
             {errorMessage(save.error)}

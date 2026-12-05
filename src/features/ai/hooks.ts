@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 
 import { aiApi } from "./api";
-import type { AiConfig, Budget, ProviderId, StageConfig, UsagePeriod } from "./types";
+import type { AiConfig, Budget, ProviderId, StageInput, UsagePeriod } from "./types";
 
 export const aiKeys = {
   all: ["ai"] as const,
@@ -48,7 +48,7 @@ export function useRemoveKey() {
 }
 
 export function useSaveStage() {
-  return useConfigMutation((config: StageConfig) => aiApi.saveStage(config), "Modelo atualizado.");
+  return useConfigMutation((config: StageInput) => aiApi.saveStage(config), "Modelo atualizado.");
 }
 
 export function useSaveBudget() {

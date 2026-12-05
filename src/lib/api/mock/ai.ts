@@ -15,16 +15,36 @@ import type {
 
 import { ApiError } from "../errors";
 
+/** Os mesmos modelos do catálogo do backend (`modules/ai/domain/catalog.py`). */
+const CHAT: StageId[] = ["router", "specialists", "ocr"];
 const MODELS: AiModel[] = [
-  { id: "gpt-4.1-mini", provider: "openai", name: "GPT-4.1 mini", stages: ["router", "specialists", "ocr"], tier: "fast", estimatedPer1k: 4.8 },
-  { id: "gpt-4.1", provider: "openai", name: "GPT-4.1", stages: ["router", "specialists", "ocr"], tier: "best", estimatedPer1k: 24.5 },
+  { id: "claude-haiku-5-5", provider: "anthropic", name: "Claude Haiku 5.5", stages: CHAT, tier: "fast", estimatedPer1k: 1.9 },
+  { id: "claude-sonnet-5-5", provider: "anthropic", name: "Claude Sonnet 5.5", stages: CHAT, tier: "balanced", estimatedPer1k: 37 },
+  { id: "claude-opus-5-5", provider: "anthropic", name: "Claude Opus 5.5", stages: CHAT, tier: "best", estimatedPer1k: 74 },
+  { id: "gpt-5.4-mini", provider: "openai", name: "GPT-5.4 mini", stages: CHAT, tier: "fast", estimatedPer1k: 15 },
+  { id: "gpt-6.2-sol", provider: "openai", name: "GPT-6.2 Sol", stages: CHAT, tier: "balanced", estimatedPer1k: 37 },
+  { id: "gpt-6.2-astra", provider: "openai", name: "GPT-6.2 Astra", stages: CHAT, tier: "best", estimatedPer1k: 148 },
   { id: "text-embedding-3-small", provider: "openai", name: "text-embedding-3-small", stages: ["embeddings"], tier: "fast", estimatedPer1k: 0.2 },
-  { id: "gemini-2.5-flash", provider: "gemini", name: "Gemini 2.5 Flash", stages: ["router", "specialists", "ocr"], tier: "fast", estimatedPer1k: 3.1 },
-  { id: "gemini-2.5-pro", provider: "gemini", name: "Gemini 2.5 Pro", stages: ["router", "specialists", "ocr"], tier: "best", estimatedPer1k: 19.8 },
-  { id: "gemini-embedding", provider: "gemini", name: "Gemini Embedding", stages: ["embeddings"], tier: "balanced", estimatedPer1k: 0.3 },
-  { id: "claude-haiku", provider: "anthropic", name: "Claude Haiku", stages: ["router", "specialists", "ocr"], tier: "fast", estimatedPer1k: 6.2 },
-  { id: "claude-sonnet", provider: "anthropic", name: "Claude Sonnet", stages: ["router", "specialists", "ocr"], tier: "balanced", estimatedPer1k: 17.9 },
+  { id: "gemini-3.5-flash-lite", provider: "gemini", name: "Gemini 3.5 Flash-Lite", stages: CHAT, tier: "fast", estimatedPer1k: 8.4 },
+  { id: "gemini-3.8-flash", provider: "gemini", name: "Gemini 3.8 Flash", stages: CHAT, tier: "balanced", estimatedPer1k: 13.5 },
+  { id: "gemini-3.1-pro-preview", provider: "gemini", name: "Gemini 3.1 Pro", stages: CHAT, tier: "best", estimatedPer1k: 42 },
+  { id: "gemini-embedding-2", provider: "gemini", name: "Gemini Embedding 2", stages: ["embeddings"], tier: "balanced", estimatedPer1k: 0.6 },
 ];
+
+/** Preço de entrada + saída (US$ por milhão), como o backend compara para o rebaixamento por orçamento. */
+const PRICE: Record<string, number> = {
+  "claude-haiku-5-5": 0.6,
+  "claude-sonnet-5-5": 12,
+  "claude-opus-5-5": 24,
+  "gpt-5.4-mini": 5.25,
+  "gpt-6.2-sol": 12,
+  "gpt-6.2-astra": 48,
+  "text-embedding-3-small": 0.02,
+  "gemini-3.5-flash-lite": 2.8,
+  "gemini-3.8-flash": 4.5,
+  "gemini-3.1-pro-preview": 14,
+  "gemini-embedding-2": 0.2,
+};
 
 const keyPrefix: Record<ProviderId, string> = { openai: "sk-", gemini: "AIza", anthropic: "sk-ant-" };
 
@@ -38,11 +58,12 @@ function seed(): AiConfig {
       { id: "anthropic", status: "connected", keyMasked: "sk-ant-••••2PwE", checkedAt: now(), errorMessage: null },
     ],
     models: MODELS,
+    // Padrão de empresa nova, igual ao backend (decisão 0016): rápido e econômico, com reserva de outro provedor.
     stages: [
-      { stage: "router", modelId: "gemini-2.5-flash", fallbackModelId: "gpt-4.1-mini" },
-      { stage: "specialists", modelId: "claude-sonnet", fallbackModelId: "gpt-4.1" },
-      { stage: "embeddings", modelId: "text-embedding-3-small", fallbackModelId: null },
-      { stage: "ocr", modelId: "gemini-2.5-flash", fallbackModelId: null },
+      { stage: "router", modelId: "claude-haiku-5-5", fallbackModelId: "gpt-5.4-mini", atCheapest: true },
+      { stage: "specialists", modelId: "claude-haiku-5-5", fallbackModelId: "gpt-5.4-mini", atCheapest: true },
+      { stage: "embeddings", modelId: "text-embedding-3-small", fallbackModelId: null, atCheapest: true },
+      { stage: "ocr", modelId: "claude-opus-5-5", fallbackModelId: null, atCheapest: false },
     ],
     budget: { monthlyLimit: 1500, onLimit: "alert" },
   };
@@ -57,7 +78,19 @@ export function resetAi() {
 const clone = <T>(value: T): T => structuredClone(value);
 const model = (id: string) => MODELS.find((m) => m.id === id);
 
+/**
+ * Mesma regra do backend: a etapa está no mais barato quando o principal custa o mesmo (ou menos) que o
+ * modelo mais barato da etapa entre os provedores conectados. Aí rebaixar por orçamento não muda nada.
+ */
+function atCheapest(stage: StageId, modelId: string): boolean {
+  const connected = new Set(state.providers.filter((p) => p.status === "connected").map((p) => p.id));
+  const options = MODELS.filter((m) => m.stages.includes(stage) && connected.has(m.provider));
+  if (!options.length || !model(modelId)) return false;
+  return PRICE[modelId] <= Math.min(...options.map((m) => PRICE[m.id]));
+}
+
 export function getAiConfig() {
+  state.stages = state.stages.map((s) => ({ ...s, atCheapest: atCheapest(s.stage, s.modelId) }));
   return clone(state);
 }
 
@@ -97,7 +130,7 @@ export function removeKey(provider: ProviderId) {
   return getAiConfig();
 }
 
-export function saveStage(stage: StageId, body: StageConfig) {
+export function saveStage(stage: StageId, body: Omit<StageConfig, "atCheapest">) {
   for (const id of [body.modelId, body.fallbackModelId]) {
     if (!id) continue;
     const m = model(id);
@@ -253,5 +286,11 @@ export function getUsage(period: UsagePeriod): Usage {
     byDay: current.map((date) => ({ date, costs: dayCost(date) })),
     byStage,
     byModel: [...merged.values()].sort((a, b) => b.cost - a.cost),
+    // Cache dos provedores: parte da entrada vem do cache, mais barata. Os custos acima já contam o desconto.
+    cache: {
+      readTokens: Math.round(byStage.reduce((n, s) => n + s.tokens, 0) * 0.82 * 0.55),
+      writeTokens: Math.round(byStage.reduce((n, s) => n + s.tokens, 0) * 0.82 * 0.06),
+      savings: round2(totalCost * 0.31),
+    },
   };
 }

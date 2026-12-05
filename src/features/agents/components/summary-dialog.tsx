@@ -154,22 +154,36 @@ function describe(selection: Selection, config: AgentsConfig): Described | null 
     router.handoffRules.toolFailure && "Der um erro ou a resposta demorar demais",
     router.reviewAnswers && "A revisão achar que a resposta fere as regras de conduta",
   ].filter(Boolean) as string[];
+  const own = router.handoffRules.alwaysHuman;
   return {
     ...reception,
     title: "Precisa de uma pessoa",
     description: "A conversa vai para a fila da equipe, em Conversas.",
     body: (
-      <Item label="Passa automaticamente quando">
-        {rules.length ? (
-          <ul className="list-disc pl-5">
-            {rules.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        ) : (
-          "Só quando alguém da equipe assume pelo botão na conversa."
-        )}
-      </Item>
+      <>
+        <Item label="Passa automaticamente quando">
+          {rules.length ? (
+            <ul className="list-disc pl-5">
+              {rules.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          ) : (
+            "Só quando alguém da equipe assume pelo botão na conversa."
+          )}
+        </Item>
+        <Item label="Passa direto, antes de qualquer assistente">
+          {own.length ? (
+            <ul className="list-disc pl-5">
+              {own.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          ) : (
+            "Nenhuma situação da empresa cadastrada."
+          )}
+        </Item>
+      </>
     ),
   };
 }

@@ -6,15 +6,18 @@
  * o suficiente para a tela mostrar o comportamento: uma ou várias intenções,
  * pergunta de esclarecimento e transbordo.
  */
-import type {
-  AgentsConfig,
-  PublishState,
-  RouterConfig,
-  Specialist,
-  SpecialistDraft,
-  TestMessage,
-  TestReply,
-  TestVersion,
+import {
+  MAX_ALWAYS_HUMAN,
+  MAX_ALWAYS_HUMAN_LENGTH,
+  RULE_MATCH_PREFIX,
+  type AgentsConfig,
+  type PublishState,
+  type RouterConfig,
+  type Specialist,
+  type SpecialistDraft,
+  type TestMessage,
+  type TestReply,
+  type TestVersion,
 } from "@/features/agents/types";
 
 import { ApiError } from "../errors";
@@ -33,7 +36,8 @@ const routerDraft: RouterConfig = {
   fallback: "ask",
   confidenceThreshold: 0.6,
   maxIntentsPerMessage: 2,
-  handoffRules: { noAnswer: true, customerAsks: true, misunderstandings: 2, toolFailure: true },
+  // Empresa nova começa sem regras de encaminhamento (igual ao backend).
+  handoffRules: { noAnswer: true, customerAsks: true, misunderstandings: 2, toolFailure: true, alwaysHuman: [] },
   reviewAnswers: true,
 };
 
@@ -140,8 +144,24 @@ function checkBases(baseIds: string[]) {
   }
 }
 
+/** Mesma validação do backend para as regras de encaminhamento: espaços juntados, sem vazias, sem repetir. */
+function checkAlwaysHuman(rules: string[]): string[] {
+  const clean = rules.map((r) => r.trim().replace(/\s+/g, " ")).filter(Boolean);
+  const keys = clean.map((r) => r.toLocaleLowerCase("pt-BR"));
+  const invalid = (message: string) => new ApiError(422, { code: "invalid_router", message });
+  if (clean.length > MAX_ALWAYS_HUMAN) throw invalid(`Use até ${MAX_ALWAYS_HUMAN} regras de encaminhamento.`);
+  if (clean.some((r) => r.length > MAX_ALWAYS_HUMAN_LENGTH))
+    throw invalid(`Cada regra de encaminhamento pode ter até ${MAX_ALWAYS_HUMAN_LENGTH} caracteres.`);
+  if (new Set(keys).size !== keys.length) throw invalid("Há regras de encaminhamento repetidas.");
+  return clean;
+}
+
 export function saveRouter(input: RouterConfig) {
-  router.draft = structuredClone(input);
+  const draft = structuredClone(input);
+  // Sem o campo (cliente antigo), a lista salva fica como está, como no backend.
+  const saved = router.draft.handoffRules.alwaysHuman;
+  draft.handoffRules.alwaysHuman = checkAlwaysHuman(input.handoffRules.alwaysHuman ?? saved);
+  router.draft = draft;
   return getConfig();
 }
 
@@ -246,6 +266,26 @@ const canned: { match: RegExp; text: string }[] = [
 
 // Pedido de atendimento humano. Procura o pedido em si, não a palavra solta
 // ("frete para João Pessoa" não é pedir uma pessoa).
+/** Palavras genéricas que não identificam uma regra ("o cliente menciona…"). */
+const RULE_STOPWORDS = new Set(
+  "cliente clientes menciona mencionar mencionou falar fala assunto sobre quando quiser pedir pedido problema caso".split(
+    " ",
+  ),
+);
+
+/**
+ * Regra de encaminhamento que bate com a mensagem. No backend, a Recepção decide pelo sentido; aqui é
+ * só simulação: bate quando uma palavra marcante da regra (5 letras ou mais) aparece na mensagem.
+ */
+export function matchRule(rules: string[], text: string): string | null {
+  const words = new Set(text.match(/[a-z0-9]{5,}/g) ?? []);
+  return (
+    rules.find((rule) =>
+      (normalize(rule).match(/[a-z0-9]{5,}/g) ?? []).some((w) => !RULE_STOPWORDS.has(w) && words.has(w)),
+    ) ?? null
+  );
+}
+
 const HUMAN =
   /(falar|conversar|atendimento) com (uma |um |alguma |algum )?(pessoa|atendente|humano|alguem)|\b(atendente|humano)\b/;
 const ASK_PREFIX = "Não entendi bem.";
@@ -331,6 +371,22 @@ export function runTest(args: { version: TestVersion; history: TestMessage[]; te
         },
       ],
       trace: { intents: [], outcome: "greeted", handoffReason: null, steps: 1, latencyMs: Date.now() - started + 600 },
+    };
+  }
+
+  // Regra de encaminhamento da empresa: transfere antes de tudo, sem chamar assistente.
+  const rule = matchRule(cfg.handoffRules.alwaysHuman, text);
+  if (rule) {
+    return {
+      parts: [
+        {
+          agentId: null,
+          agentName: "Recepção",
+          text: "Vou te passar para alguém da nossa equipe, que cuida desse assunto.",
+          sources: [],
+        },
+      ],
+      trace: { intents: [], outcome: "handoff", handoffReason: `${RULE_MATCH_PREFIX}${rule}`, ...base, latencyMs: 800 },
     };
   }
 

@@ -17,7 +17,10 @@ describe("tela de Inteligência artificial", () => {
     expect(screen.getByText("Custo por conversa resolvida pela IA")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Custo por dia" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Onde o dinheiro vai" })).toBeInTheDocument();
-    expect(screen.getAllByText("Claude Sonnet").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Claude Haiku 5.5").length).toBeGreaterThan(0);
+    // Economia com cache do período.
+    expect(screen.getByRole("heading", { name: "Economia com cache" })).toBeInTheDocument();
+    expect(screen.getByText(/O cache dos provedores economizou/)).toBeInTheDocument();
 
     await user.click(screen.getByText("Ver dados em tabela"));
     await user.click(screen.getByRole("button", { name: "7 dias" }));
@@ -49,20 +52,20 @@ describe("tela de Inteligência artificial", () => {
     // Modelo dos assistentes: troca, descarta, troca de novo e confirma.
     const specialists = screen.getByRole("heading", { name: "Assistentes" }).closest("div")!.parentElement!;
     await user.click(within(specialists).getByLabelText("Modelo principal"));
-    await user.click(await screen.findByRole("option", { name: /GPT-4\.1 mini/ }));
+    await user.click(await screen.findByRole("option", { name: /GPT-5\.4 mini/ }));
     await user.click(within(specialists).getByRole("button", { name: "Descartar" }));
     await user.click(within(specialists).getByLabelText("Se falhar, usar"));
-    await user.click(await screen.findByRole("option", { name: /Claude Haiku/ }));
+    await user.click(await screen.findByRole("option", { name: /Claude Sonnet 5\.5/ }));
     expect(within(specialists).getByText(/mesmo provedor/)).toBeInTheDocument();
     await user.click(within(specialists).getByRole("button", { name: "Salvar" }));
     const confirm = await screen.findByRole("dialog");
-    await user.click(within(confirm).getByRole("button", { name: /Usar Claude Sonnet/ }));
+    await user.click(within(confirm).getByRole("button", { name: /Usar Claude Haiku 5\.5/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     // Leitura de documentos avisa que precisa reprocessar.
     const embeddings = screen.getByRole("heading", { name: "Leitura de documentos" }).closest("div")!.parentElement!;
     await user.click(within(embeddings).getByLabelText("Modelo principal"));
-    await user.click(await screen.findByRole("option", { name: /Gemini Embedding/ }));
+    await user.click(await screen.findByRole("option", { name: /Gemini Embedding 2/ }));
     await user.click(within(embeddings).getByRole("button", { name: "Salvar" }));
     expect(await screen.findByText(/precisam ser lidos de novo/)).toBeInTheDocument();
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));

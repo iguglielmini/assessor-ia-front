@@ -12,8 +12,13 @@ export const handoffReasonSchema = z.enum([
   "complaint",
   "system_action",
   "negotiation",
+  /** Regra de encaminhamento da empresa (Agentes, "Precisa de uma pessoa"). Só o atendimento automático usa. */
+  "rule",
   "other",
 ]);
+
+/** Motivos que alguém da equipe pode escolher no transbordo manual ("rule" é só do automático). */
+export const manualHandoffReasonSchema = handoffReasonSchema.exclude(["rule"]);
 
 export const handoffSchema = z.object({
   origin: z.enum(["auto", "manual"]),
@@ -99,7 +104,7 @@ export type AttentionItem = z.infer<typeof attentionItemSchema>;
 export type Attention = z.infer<typeof attentionSchema>;
 
 export const handoffInputSchema = z.object({
-  reason: handoffReasonSchema,
+  reason: manualHandoffReasonSchema,
   note: z.string().max(280, "Use até 280 caracteres.").optional(),
   /** "queue" = fila da empresa, "me" = quem está transferindo, ou o id de um funcionário. */
   assignTo: z.string(),

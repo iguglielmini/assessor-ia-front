@@ -170,7 +170,7 @@ Depois do login, administrador e gerente abrem no painel e o funcionário abre n
 | Agora | fila, em atendimento, com o bot, maior espera (a cada 10s) | `GET /reports/live` |
 | Indicadores | conversas, % resolvida pelo bot, transbordos (auto e manual), tempo até assumir, p95 da primeira resposta, falhas | `GET /reports/overview?period=today\|7d\|30d` |
 | Conversas por período | barras empilhadas: bot resolveu × transferidas | idem |
-| Transbordos por motivo | automático × manual, mesma lista de motivos das conversas | idem |
+| Transbordos por motivo | automático × manual, mesma lista de motivos das conversas. "Regra de encaminhamento" (`rule`) aparece separada: são as conversas que as situações da empresa (Agentes) mandaram direto para a equipe, sempre automáticas | idem |
 | Agentes | conversas, resolução, latência p50/p95, falhas, tokens | idem |
 | Conhecimento | documentos mais citados e perguntas sem resposta (lacunas) | idem |
 | Canais | volume e erros de entrega ou webhook | idem |
@@ -231,12 +231,14 @@ mensagem do cliente
       │                              └── respostas juntadas numa só mensagem
       ├── nenhuma intenção clara ──► pergunta ao cliente (ou transfere, conforme configurado)
       └── regras de transbordo ──► fila da equipe
+   (antes de tudo: uma situação da empresa bateu ──► fila da equipe, sem chamar especialista)
 ```
 
 | Parte | O que configura |
 |---|---|
 | Regras de conduta | `guidelines` (como todos os assistentes se comportam; vão inteiras em toda resposta) e `reviewAnswers` (revisar cada resposta contra as regras antes de enviar; ligada por padrão) |
 | Roteador | confiança mínima, quantos agentes por mensagem, o que fazer sem intenção clara, regras de transbordo automático. Decide pelo que cada assistente atende, pelos exemplos e pelo trecho mais próximo nas bases dele |
+| Regras de encaminhamento | `handoffRules.alwaysHuman`: situações escritas pela empresa em que uma pessoa assume direto ("o cliente menciona Procon ou advogado"), **até 10, de 3 a 120 caracteres, sem repetir**. Valem antes de qualquer assistente e antes do pedido de pessoa: a conversa vai para a fila com o motivo `rule` e "Regra de encaminhamento: {regra}". São diferentes das regras de conduta (como falar) |
 | Especialista | nome, **intenção** ("sobre o que ele atende"), perguntas de exemplo (opcionais), bases que pode consultar (base interna nunca), instruções ("como ele deve agir com o cliente"), se pode transferir, ativo. "Sugerir com IA" preenche intenção e exemplos pelos documentos das bases |
 | Publicação | tudo é rascunho até publicar. Roteador e especialistas são publicados **juntos**, numa versão do conjunto, para o roteador nunca apontar para um agente que não está no ar |
 | Simulador | conversa de teste no rascunho ou no publicado, com o histórico (várias intenções na mesma conversa); cada resposta mostra as intenções detectadas, a confiança, quem respondeu, as fontes e o motivo de transbordo |
@@ -248,17 +250,18 @@ contratos mantêm os nomes técnicos.
 
 | Parte da tela | Como funciona |
 |---|---|
-| Fluxograma (`flow-map.tsx`) | quatro camadas fixas: Regras de conduta, Recepção, grade de assistentes (com busca a partir de 7) e "Quando o atendimento automático não resolve", com as duas saídas: "Não entendeu o assunto" (fallback da recepção) e "Precisa de uma pessoa" (regras de transbordo). Sem canvas livre nem seta por assistente: todos se ligam só à recepção, então a grade cresce sem virar emaranhado |
+| Fluxograma (`flow-map.tsx`) | quatro camadas fixas: Regras de conduta, Recepção, grade de assistentes (com busca a partir de 7) e "Quando o atendimento automático não resolve", com as duas saídas: "Não entendeu o assunto" (fallback da recepção) e "Precisa de uma pessoa" (regras de transbordo). "Precisa de uma pessoa" conta as situações ativas: as fixas ligadas mais as da empresa. Sem canvas livre nem seta por assistente: todos se ligam só à recepção, então a grade cresce sem virar emaranhado |
+| Bloco "Precisa de uma pessoa" (`router-editor.tsx`) | as três caixas fixas e a lista editável "Passar direto para uma pessoa quando…": adicionar (o campo novo recebe o foco), editar no lugar, remover, contador "3 de 10" (o botão desliga no limite), contagem de caracteres quando passa de 120 e erro embaixo do campo ao salvar (curto, longo ou repetido). O resumo do bloco lista as situações da empresa |
 | Resumo (`summary-dialog.tsx`) | clicar num bloco abre um modal só de leitura com a configuração dele. "Editar" leva para a tela do bloco; "Testar" fecha o modal e abre o teste |
 | Telas de edição (`edit-screens.tsx`) | `/agentes/regras` e `/agentes/recepcao` (o mesmo `RouterEditor` com `section`, salvo inteiro no `PUT /agents/router`), `/agentes/novo` e `/agentes/assistentes/{id}` (`SpecialistEditor`). Criar um assistente leva para a tela dele (`router.replace`). Rodapé fixo com Salvar e Descartar |
 | Vários assuntos | a API devolve **uma parte só**, assinada "A + B" (`agentId: null`), com a resposta já juntada e as fontes de todos; quem foi chamado fica em `trace.intents` |
 | Teste (`test-panel.tsx`) | abre ao lado do fluxograma ("Testar uma mensagem" ou "Testar" no resumo). As sugestões são o primeiro exemplo de cada assistente ativo, mais um cumprimento e um pedido de pessoa (`simulatorSuggestions`) |
-| Teste | o caminho da última mensagem acende no fluxograma (`test-path.ts`) e a resposta é explicada em uma frase. Os números ficam em "Ver detalhes" |
+| Teste | o caminho da última mensagem acende no fluxograma (`test-path.ts`) e a resposta é explicada em uma frase. Os números ficam em "Ver detalhes". Quando uma regra de encaminhamento bate, a frase diz qual situação bateu e o detalhe explica que nenhum assistente foi consultado |
 
 | Contrato | Uso |
 |---|---|
 | `GET /agents` | roteador, especialistas (rascunho + estado `new`/`changed`/`published`) e versão publicada |
-| `PUT /agents/router` | salvar rascunho do roteador |
+| `PUT /agents/router` | salvar rascunho do roteador, com `handoffRules.alwaysHuman: string[]` (`422 invalid_router` fora dos limites ou com repetida). Sem o campo, o backend mantém a lista salva |
 | `POST /agents/specialists`, `PUT /agents/specialists/{id}` | criar e salvar rascunho de especialista |
 | `POST /agents/publish` | publicar o conjunto como nova versão |
 | `POST /agents/test` (`version`, `history`, `text`) | simulador. No backend real: `run_id` + consulta |
@@ -270,6 +273,10 @@ transbordo. O roteador recebe nome, intenção, exemplos e o trecho mais próxim
 especialista **ativo da versão publicada** e devolve `[{agent_id, confidence}]`. Cada especialista filtra o RAG pelas
 suas bases e pela validade. O pedido de "falar com uma pessoa" deve ser detectado pela
 intenção, nunca por palavra solta (o simulador tem um teste para "frete para João Pessoa").
+Na API simulada, uma regra de encaminhamento bate quando uma palavra marcante dela (5 letras ou mais,
+fora as genéricas como "cliente" e "menciona") aparece na mensagem; no backend, a Recepção decide
+pelo sentido. Contrato completo da fatia 2.1 no `docs/ARCHITECTURE.md` do back, seção "Contrato com o
+front (fatia 2.1)".
 
 **Conversa social.** Cumprimento, agradecimento e despedida são intenções da própria recepção
 (`outcome: "greeted"`), sem chamar especialista. No primeiro contato, o assessor se apresenta com
@@ -344,8 +351,12 @@ da plataforma. Duas abas:
 
 | Aba | O que tem |
 |---|---|
-| Uso e custo | período (7 dias, 30 dias, este mês); orçamento do mês com previsão no ritmo dos últimos 7 dias e aviso a partir de 80% ou quando a previsão passa do limite; custo, conversas e custo por conversa resolvida pela IA, com variação; custo por dia empilhado por provedor (mesmas três cores validadas do Painel, com tabela); custo por etapa e por modelo, com as chamadas que caíram no modelo reserva |
-| Provedores e modelos | um cartão por provedor (validar, trocar e remover a chave, que volta só mascarada); modelo principal e reserva por etapa (Recepção, Assistentes, Leitura de documentos, Leitura de imagens), só com modelos que servem para a etapa e cujo provedor tem chave, com nível e custo estimado por mil conversas; orçamento mensal e o que fazer ao chegar nele |
+| Uso e custo | período (7 dias, 30 dias, este mês); orçamento do mês com previsão no ritmo dos últimos 7 dias e aviso a partir de 80% ou quando a previsão passa do limite; custo, conversas e custo por conversa resolvida pela IA, com variação; **economia com cache** do período (some quando não houve cache; diz quanto custou a mais quando gravar pesou mais que ler); custo por dia empilhado por provedor (mesmas três cores validadas do Painel, com tabela); custo por etapa e por modelo, com as chamadas que caíram no modelo reserva |
+| Provedores e modelos | um cartão por provedor (validar, trocar e remover a chave, que volta só mascarada); modelo principal e reserva por etapa (Recepção, Assistentes, Leitura de documentos, Leitura de imagens), só com modelos que servem para a etapa e cujo provedor tem chave, com nível e custo estimado por mil conversas. O cartão "Assistentes" explica que a revisão das respostas e a junta de vários assuntos usam o mesmo modelo; orçamento mensal e o que fazer ao chegar nele. Com "trocar para os modelos mais econômicos", a tela avisa quais etapas já estão no mais econômico (`atCheapest`): nelas, só o aviso vale |
+
+**Padrão de empresa nova** (igual ao backend, decisão 0016 de lá): Recepção e Assistentes em Claude Haiku 5.5
+com GPT-5.4 mini de reserva, Leitura de documentos em text-embedding-3-small e Leitura de imagens em
+Claude Opus 5.5. A API simulada usa o mesmo catálogo de modelos do backend.
 
 Trocar o modelo de uma etapa vale na hora, com confirmação (na leitura de documentos, avisa que os
 documentos precisam ser lidos de novo). O backend recusa remover a chave de um provedor em uso
@@ -358,8 +369,8 @@ resposta dos provedores (`usage_metadata` no LangChain). O front só lê agregad
 
 | Contrato | Uso |
 |---|---|
-| `GET /ai/config` | provedores (chave mascarada), catálogo de modelos com preço, modelo por etapa e orçamento |
-| `GET /ai/usage?period=7d\|30d\|month` | agregados do período, mês corrente e quebras por dia, etapa e modelo |
+| `GET /ai/config` | provedores (chave mascarada), catálogo de modelos com preço, modelo por etapa (com `atCheapest`: o principal já é o mais barato entre os provedores conectados) e orçamento |
+| `GET /ai/usage?period=7d\|30d\|month` | agregados do período, mês corrente, quebras por dia, etapa e modelo, e `cache: {readTokens, writeTokens, savings}` (economia em reais, pode ser negativa) |
 | `PUT /ai/providers/{provider}` (`key`), `DELETE /ai/providers/{provider}` | validar e salvar, ou remover, a chave |
 | `PUT /ai/stages/{stage}` (`modelId`, `fallbackModelId`) | modelo da etapa |
 | `PUT /ai/budget` (`monthlyLimit`, `onLimit: alert\|downgrade`) | orçamento |

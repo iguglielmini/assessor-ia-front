@@ -39,9 +39,23 @@ describe("contratos dos agentes", () => {
       confidenceThreshold: 0.6,
       maxIntentsPerMessage: 2,
       reviewAnswers: true,
-      handoffRules: { noAnswer: true, customerAsks: true, misunderstandings: 2, toolFailure: true },
+      handoffRules: { noAnswer: true, customerAsks: true, misunderstandings: 2, toolFailure: true, alwaysHuman: [] },
     };
     expect(routerFormSchema.safeParse(router).success).toBe(true);
+    const rules = (alwaysHuman: string[]) => ({ ...router, handoffRules: { ...router.handoffRules, alwaysHuman } });
+    expect(routerFormSchema.safeParse(rules(["  Menciona Procon  ", "Saúde"])).data?.handoffRules.alwaysHuman).toEqual([
+      "Menciona Procon",
+      "Saúde",
+    ]);
+    // Até 10 situações, de 3 a 120 caracteres, sem repetir (sem diferenciar maiúsculas).
+    expect(routerFormSchema.safeParse(rules(Array.from({ length: 11 }, (_, i) => `regra ${i}`))).success).toBe(false);
+    expect(routerFormSchema.safeParse(rules(["x".repeat(121)])).success).toBe(false);
+    expect(routerFormSchema.safeParse(rules(["ok"])).success).toBe(false);
+    const repeated = routerFormSchema.safeParse(rules(["Saúde", "SAÚDE"]));
+    expect(repeated.error?.issues[0]).toMatchObject({
+      path: ["handoffRules", "alwaysHuman", 1],
+      message: "Essa situação já está na lista.",
+    });
     expect(routerFormSchema.safeParse({ ...router, confidenceThreshold: 0.1 }).success).toBe(false);
     expect(routerFormSchema.safeParse({ ...router, maxIntentsPerMessage: 4 }).success).toBe(false);
   });

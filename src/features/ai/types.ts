@@ -41,6 +41,11 @@ export const stageConfigSchema = z.object({
   modelId: z.string(),
   /** Usado quando o provedor principal falha ou demora demais. */
   fallbackModelId: z.string().nullable(),
+  /**
+   * O principal já é o mais barato da etapa entre os provedores conectados: rebaixar por orçamento
+   * não muda nada nela, só o alerta vale.
+   */
+  atCheapest: z.boolean(),
 });
 
 export const budgetSchema = z.object({
@@ -99,11 +104,20 @@ export const usageSchema = z.object({
       fallbackCalls: z.number().int(),
     }),
   ),
+  /** Cache dos provedores no período. Os tokens já estão dentro dos tokens de entrada de `byModel`. */
+  cache: z.object({
+    readTokens: z.number().int(),
+    writeTokens: z.number().int(),
+    /** Quanto o cache economizou, em reais. Pode ser negativo quando gravar custou mais que ler economizou. */
+    savings: z.number(),
+  }),
 });
 
 export type AiProvider = z.infer<typeof providerSchema>;
 export type AiModel = z.infer<typeof modelSchema>;
 export type StageConfig = z.infer<typeof stageConfigSchema>;
+/** O que a tela envia ao salvar a etapa (`atCheapest` é calculado pelo backend). */
+export type StageInput = Omit<StageConfig, "atCheapest">;
 export type Budget = z.infer<typeof budgetSchema>;
 export type AiConfig = z.infer<typeof aiConfigSchema>;
 export type Usage = z.infer<typeof usageSchema>;

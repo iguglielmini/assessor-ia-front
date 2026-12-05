@@ -38,6 +38,20 @@ describe("aba de uso de IA", () => {
     await waitFor(() => expect(usage).toHaveBeenCalledWith("7d"));
   });
 
+  it("mostra a economia com cache, o custo a mais quando gravar pesou e nada quando não houve cache", async () => {
+    const base = getUsage("month");
+    const usage = jest
+      .spyOn(aiApi, "usage")
+      .mockResolvedValue({ ...base, cache: { readTokens: 1000, writeTokens: 4000, savings: -1.5 } });
+    renderUsageTab();
+    expect(await screen.findByRole("heading", { name: "Economia com cache" })).toBeInTheDocument();
+    expect(screen.getByText(/Gravar no cache custou/)).toHaveTextContent("R$ 1,50 a mais do que ele economizou");
+
+    usage.mockResolvedValue({ ...base, cache: { readTokens: 0, writeTokens: 0, savings: 0 } });
+    fireEvent.click(screen.getByRole("button", { name: "7 dias" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Economia com cache" })).not.toBeInTheDocument());
+  });
+
   it("permite configurar orçamento quando não há limite definido", async () => {
     const usage = getUsage("month");
     usage.month.limit = null;

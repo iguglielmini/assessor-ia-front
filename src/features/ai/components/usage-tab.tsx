@@ -88,6 +88,8 @@ export function UsageTab() {
             />
           </div>
 
+          <CacheSavings cache={data.cache} />
+
           <ChartCard
             title="Custo por dia"
             description="Separado por provedor. Fins de semana costumam ter menos conversas."
@@ -183,6 +185,34 @@ function MonthBudget({ month, onConfigure }: { month: Usage["month"]; onConfigur
           />
         )}
       </div>
+    </section>
+  );
+}
+
+/** Quanto o cache dos provedores economizou no período. Some quando não houve cache. */
+function CacheSavings({ cache }: { cache: Usage["cache"] }) {
+  if (cache.readTokens + cache.writeTokens === 0) return null;
+  return (
+    <section aria-labelledby="cache-title" className="flex flex-col gap-1 rounded-xl border bg-card p-5">
+      <h2 id="cache-title" className="text-base font-semibold">
+        Economia com cache
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        {cache.savings >= 0 ? (
+          <>
+            O cache dos provedores economizou{" "}
+            <strong className="text-foreground tabular-nums">{formatBRL(cache.savings)}</strong> no período.
+          </>
+        ) : (
+          <>
+            Gravar no cache custou{" "}
+            <strong className="text-foreground tabular-nums">{formatBRL(-cache.savings)}</strong> a mais do que ele
+            economizou no período.
+          </>
+        )}{" "}
+        {formatTokens(cache.readTokens)} tokens vieram do cache e {formatTokens(cache.writeTokens)} foram gravados nele.
+        Os custos desta tela já contam esse desconto.
+      </p>
     </section>
   );
 }

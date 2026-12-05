@@ -35,15 +35,47 @@ describe("IA", () => {
 
   it("não remove chave de provedor em uso nem usa modelo sem chave", () => {
     expect(() => removeKey("anthropic")).toThrow(/em uso/);
-    saveStage("specialists", { stage: "specialists", modelId: "gpt-4.1", fallbackModelId: "gemini-2.5-pro" });
+    for (const stage of ["router", "specialists", "ocr"] as const) {
+      saveStage(stage, { stage, modelId: "gpt-6.2-sol", fallbackModelId: "gemini-3.1-pro-preview" });
+    }
     expect(removeKey("anthropic").providers.find((p) => p.id === "anthropic")?.status).toBe("disconnected");
-    expect(() => saveStage("router", { stage: "router", modelId: "claude-haiku", fallbackModelId: null })).toThrow(
-      /Conecte/,
-    );
-    expect(() => saveStage("embeddings", { stage: "embeddings", modelId: "gpt-4.1", fallbackModelId: null })).toThrow(
-      /não serve/,
-    );
-    expect(getAiConfig().stages.find((s) => s.stage === "specialists")?.modelId).toBe("gpt-4.1");
+    expect(() =>
+      saveStage("router", { stage: "router", modelId: "claude-haiku-5-5", fallbackModelId: null }),
+    ).toThrow(/Conecte/);
+    expect(() =>
+      saveStage("embeddings", { stage: "embeddings", modelId: "gpt-6.2-sol", fallbackModelId: null }),
+    ).toThrow(/não serve/);
+    expect(getAiConfig().stages.find((s) => s.stage === "specialists")?.modelId).toBe("gpt-6.2-sol");
+  });
+
+  it("empresa nova começa com os mesmos modelos padrão do backend", () => {
+    expect(getAiConfig().stages).toEqual([
+      { stage: "router", modelId: "claude-haiku-5-5", fallbackModelId: "gpt-5.4-mini", atCheapest: true },
+      { stage: "specialists", modelId: "claude-haiku-5-5", fallbackModelId: "gpt-5.4-mini", atCheapest: true },
+      { stage: "embeddings", modelId: "text-embedding-3-small", fallbackModelId: null, atCheapest: true },
+      { stage: "ocr", modelId: "claude-opus-5-5", fallbackModelId: null, atCheapest: false },
+    ]);
+  });
+
+  it("indica a etapa que já está no modelo mais barato entre os provedores conectados", () => {
+    const stage = (id: string) => getAiConfig().stages.find((s) => s.stage === id)!;
+    saveStage("specialists", { stage: "specialists", modelId: "claude-sonnet-5-5", fallbackModelId: null });
+    expect(stage("specialists").atCheapest).toBe(false);
+    // O mais barato depende dos provedores conectados. Sem a Anthropic, o GPT-5.4 mini ainda perde para o
+    // Flash-Lite do Gemini; sem o Gemini também, ele é o mais barato que sobra.
+    for (const s of ["router", "specialists", "ocr"] as const) {
+      saveStage(s, { stage: s, modelId: "gpt-5.4-mini", fallbackModelId: null });
+    }
+    removeKey("anthropic");
+    expect(stage("router").atCheapest).toBe(false);
+    removeKey("gemini");
+    expect(stage("router").atCheapest).toBe(true);
+  });
+
+  it("uso traz o cache do período", () => {
+    const { cache } = getUsage("7d");
+    expect(cache.readTokens).toBeGreaterThan(cache.writeTokens);
+    expect(cache.savings).toBeGreaterThan(0);
   });
 
   it("salva o orçamento mensal configurado", () => {

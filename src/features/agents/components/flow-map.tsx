@@ -42,11 +42,10 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
   const active = specialists.filter((s) => s.active).length;
   const term = normalize(query.trim());
   const visible = term ? specialists.filter((s) => normalize(`${s.name} ${s.intent}`).includes(term)) : specialists;
-  const teamRules = [
-    router.handoffRules.customerAsks,
-    router.handoffRules.noAnswer,
-    router.handoffRules.toolFailure,
-  ].filter(Boolean).length;
+  // Situações ativas: as fixas ligadas e as regras de encaminhamento da empresa.
+  const teamRules =
+    [router.handoffRules.customerAsks, router.handoffRules.noAnswer, router.handoffRules.toolFailure].filter(Boolean)
+      .length + router.handoffRules.alwaysHuman.length;
 
   return (
     <section aria-labelledby="flow-title" className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5">

@@ -11,6 +11,13 @@ import { z } from "zod";
 /** Situação de um item em relação à versão publicada. */
 export const publishStateSchema = z.enum(["new", "changed", "published"]);
 
+/** Limites das regras de encaminhamento (os mesmos do backend). */
+export const MAX_ALWAYS_HUMAN = 10;
+export const MAX_ALWAYS_HUMAN_LENGTH = 120;
+
+/** Começo do motivo do transbordo quando uma regra de encaminhamento bateu (texto do backend). */
+export const RULE_MATCH_PREFIX = "Regra de encaminhamento: ";
+
 export const handoffRulesSchema = z.object({
   /** Nenhum especialista achou base para responder. */
   noAnswer: z.boolean(),
@@ -20,6 +27,19 @@ export const handoffRulesSchema = z.object({
   misunderstandings: z.number().int().min(0).max(5),
   /** Uma ferramenta falhou ou o limite de etapas/tempo foi atingido. */
   toolFailure: z.boolean(),
+  /**
+   * Regras de encaminhamento escritas pela empresa: quando uma pessoa assume direto, antes de chamar
+   * qualquer assistente ("menciona Procon ou advogado"). Até 10, de até 120 caracteres.
+   */
+  alwaysHuman: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(3, "Escreva a situação com pelo menos 3 caracteres.")
+        .max(MAX_ALWAYS_HUMAN_LENGTH, `Use até ${MAX_ALWAYS_HUMAN_LENGTH} caracteres.`),
+    )
+    .max(MAX_ALWAYS_HUMAN, `Até ${MAX_ALWAYS_HUMAN} situações.`),
 });
 
 export const routerConfigSchema = z.object({
@@ -133,13 +153,29 @@ export const specialistFormSchema = z.object({
 
 export type SpecialistForm = z.infer<typeof specialistFormSchema>;
 
-export const routerFormSchema = routerConfigSchema.extend({
-  guidelines: z
-    .string()
-    .trim()
-    .min(10, "Escreva as regras de conduta do atendimento.")
-    .max(6000, "Use até 6.000 caracteres."),
-});
+export const routerFormSchema = routerConfigSchema
+  .extend({
+    guidelines: z
+      .string()
+      .trim()
+      .min(10, "Escreva as regras de conduta do atendimento.")
+      .max(6000, "Use até 6.000 caracteres."),
+  })
+  .superRefine((router, ctx) => {
+    // Mesma regra do backend: a mesma situação duas vezes (sem diferenciar maiúsculas) é recusada.
+    const seen = new Set<string>();
+    router.handoffRules.alwaysHuman.forEach((rule, index) => {
+      const key = rule.trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Essa situação já está na lista.",
+          path: ["handoffRules", "alwaysHuman", index],
+        });
+      }
+      seen.add(key);
+    });
+  });
 
 /** O que a IA sugere a partir dos documentos das bases escolhidas. */
 export const suggestionSchema = z.object({

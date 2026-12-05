@@ -47,11 +47,13 @@ export function mockOverview(period: Period): Overview {
   const s = (n: number) => Math.max(0, Math.round(n * scale));
 
   const reasons: Overview["handoffReasons"] = [
-    { reason: "no_answer", auto: Math.round(auto * 0.38), manual: s(4) },
+    { reason: "no_answer", auto: Math.round(auto * 0.33), manual: s(4) },
     { reason: "system_action", auto: Math.round(auto * 0.3), manual: s(3) },
     { reason: "customer_requested", auto: Math.round(auto * 0.22), manual: s(2) },
     { reason: "complaint", auto: Math.round(auto * 0.1), manual: s(9) },
     { reason: "negotiation", auto: 0, manual: s(5) },
+    // Regras de encaminhamento da empresa: só o atendimento automático usa.
+    { reason: "rule", auto: Math.round(auto * 0.05), manual: 0 },
     { reason: "other", auto: 0, manual: s(2) },
   ];
   const manual = reasons.reduce((n, r) => n + r.manual, 0);

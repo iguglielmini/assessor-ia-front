@@ -14,7 +14,7 @@ import { outcomeLabels } from "../constants";
 import { useTestMessage } from "../hooks";
 import { useAgentsUi, type SimMessage } from "../store";
 import { describeTrace } from "../test-path";
-import type { TestMessage, TestReply } from "../types";
+import { RULE_MATCH_PREFIX, type TestMessage, type TestReply } from "../types";
 
 /**
  * Simulador: conversa como um cliente e explica em uma frase o que aconteceu com cada mensagem.
@@ -246,7 +246,11 @@ function Trace({ trace, threshold }: { trace: TestReply["trace"]; threshold: num
               </p>
             </>
           ) : (
-            <p className="text-muted-foreground">A recepção decidiu antes de consultar os assistentes.</p>
+            <p className="text-muted-foreground">
+              {trace.handoffReason?.startsWith(RULE_MATCH_PREFIX)
+                ? `${trace.handoffReason}. As regras de encaminhamento valem antes de qualquer assistente, então nenhum foi consultado.`
+                : "A recepção decidiu antes de consultar os assistentes."}
+            </p>
           )}
           <p className="text-muted-foreground">
             {trace.steps} etapas · {(trace.latencyMs / 1000).toFixed(1).replace(".", ",")} s

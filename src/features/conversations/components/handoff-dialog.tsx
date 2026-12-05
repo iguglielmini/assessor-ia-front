@@ -22,7 +22,7 @@ import { useSession } from "@/features/auth/hooks";
 import { handoffReasonLabels } from "../constants";
 import { useAssignees, useHandoff } from "../hooks";
 import { useConversationsUi } from "../store";
-import { handoffInputSchema, handoffReasonSchema, type HandoffInput } from "../types";
+import { handoffInputSchema, manualHandoffReasonSchema, type HandoffInput } from "../types";
 
 const defaults: HandoffInput = { reason: "no_answer", note: "", assignTo: "queue", notifyCustomer: true };
 
@@ -61,7 +61,7 @@ export function HandoffDialog({ conversationId }: { conversationId: string }) {
               name="reason"
               render={({ field }) => (
                 <RadioGroup value={field.value} onValueChange={field.onChange} className="grid gap-1 sm:grid-cols-2">
-                  {handoffReasonSchema.options.map((reason) => (
+                  {manualHandoffReasonSchema.options.map((reason) => (
                     <Label key={reason} className="min-h-10 cursor-pointer font-normal">
                       <RadioGroupItem value={reason} />
                       {handoffReasonLabels[reason]}
