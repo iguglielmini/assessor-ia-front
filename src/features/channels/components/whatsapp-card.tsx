@@ -43,7 +43,7 @@ export function WhatsappCard({ channel }: { channel: WhatsappChannel }) {
     <ChannelCard
       id="whatsapp"
       icon={<MessageCircle />}
-      iconClassName="bg-green-100 text-green-700"
+      iconClassName="bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
       title="WhatsApp"
       subtitle="Pelo Sandbox do Twilio, para testes"
       status={status[channel.status]}

@@ -74,7 +74,11 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
     else
       create.mutate(draft, {
         onSuccess: (created) => {
-          form.reset(values);
+          // Com `cacheComponents`, o Next guarda esta tela escondida com o estado; ao voltar em
+          // "Novo assistente", ela precisa estar limpa, sem o assistente que acabou de ser criado.
+          form.reset(empty);
+          suggest.reset();
+          create.reset();
           router.replace(agentPath(created.id));
         },
       });

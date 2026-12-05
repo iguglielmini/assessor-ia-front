@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { themeScript } from "@/lib/theme";
+
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -27,7 +29,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} h-full`}>
+    // suppressHydrationWarning: o script do tema põe a classe "dark" no <html> antes de o React hidratar.
+    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} h-full`} suppressHydrationWarning>
+      <head>
+        {/* Aplica o tema salvo antes da primeira pintura (sem piscar claro antes do escuro). */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full">
         <Providers>{children}</Providers>
       </body>

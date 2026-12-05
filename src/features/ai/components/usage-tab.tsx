@@ -139,7 +139,7 @@ function MonthBudget({ month, onConfigure }: { month: Usage["month"]; onConfigur
   return (
     <section
       aria-labelledby="budget-title"
-      className={cn("flex flex-col gap-3 rounded-xl border bg-card p-4", warning && "border-amber-300")}
+      className={cn("flex flex-col gap-3 rounded-xl border bg-card p-4", warning && "border-warning/40")}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">

@@ -1,19 +1,29 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, Monitor, Moon, Sun } from "lucide-react";
 
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLogout, useSession } from "@/features/auth/hooks";
+import { parseTheme, THEMES, themeLabels } from "@/lib/theme";
 import { initials } from "@/lib/utils";
+import { useThemeStore } from "@/stores/theme-store";
+
+const themeIcons = { light: Sun, dark: Moon, system: Monitor } as const;
 
 export function UserMenu() {
   const { data: user } = useSession();
   const logout = useLogout();
+  const theme = useThemeStore((s) => s.theme);
+  const setTheme = useThemeStore((s) => s.setTheme);
   if (!user) return null;
 
   return (
@@ -28,6 +38,19 @@ export function UserMenu() {
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-60">
+        <DropdownMenuLabel>Tema</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(parseTheme(value))}>
+          {THEMES.map((option) => {
+            const Icon = themeIcons[option];
+            return (
+              <DropdownMenuRadioItem key={option} value={option}>
+                <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                {themeLabels[option]}
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => logout.mutate()} disabled={logout.isPending}>
           <LogOut aria-hidden="true" />
           Sair

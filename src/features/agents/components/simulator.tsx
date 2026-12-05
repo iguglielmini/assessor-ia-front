@@ -61,7 +61,7 @@ export function Simulator({
   }
 
   return (
-    <div className="flex h-[min(640px,calc(100dvh-14rem))] min-h-[420px] flex-col overflow-hidden rounded-lg border xl:h-auto xl:min-h-96 xl:flex-1">
+    <div className="flex h-[min(640px,calc(100dvh-14rem))] min-h-[420px] flex-col overflow-hidden rounded-lg border xl:h-auto xl:min-h-0 xl:flex-1">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
         <span className="text-xs text-muted-foreground">Testar com</span>
         <div className="flex items-center gap-1.5">
@@ -93,7 +93,7 @@ export function Simulator({
         role="log"
         aria-label="Conversa de teste"
         aria-live="polite"
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-slate-50/60 p-4"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-muted/40 p-4"
       >
         {!messages.length && (
           <div className="flex flex-col gap-3 text-sm text-muted-foreground">
@@ -226,7 +226,7 @@ function Trace({ trace, threshold }: { trace: TestReply["trace"]; threshold: num
                       <span
                         className={cn(
                           "absolute inset-y-0 left-0 rounded-full",
-                          intent.selected ? "bg-primary" : "bg-slate-400",
+                          intent.selected ? "bg-primary" : "bg-muted-foreground/50",
                         )}
                         style={{ width: `${intent.confidence * 100}%` }}
                       />

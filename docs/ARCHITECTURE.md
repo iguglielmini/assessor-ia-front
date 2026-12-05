@@ -151,6 +151,15 @@ funcionário abre em Conversas e os outros perfis no Painel.
 - `prefers-reduced-motion` zera animações e transições (`globals.css`).
 - Cores de estado (`success`, `warning`, `danger`, `info`) passam o contraste AA.
 
+## Tema claro e escuro
+
+- **Três opções**, no menu do usuário (rodapé da barra lateral): Claro, Escuro e Sistema (padrão, segue o sistema operacional e acompanha quando ele muda).
+- **A escolha é da pessoa neste navegador**: fica no `localStorage` (`assessoria.theme`) e não passa pelo backend. Troca feita em outra aba vale nas demais.
+- **Como funciona**: o tema escuro é a classe `dark` no `<html>`. O `globals.css` tem os tokens claros em `:root` e os escuros em `.dark`, com contraste AA conferido. A lógica fica em `lib/theme.ts`, o estado em `stores/theme-store.ts` e o `components/theme-sync.tsx` (montado nos `providers`) mantém a classe certa.
+- **Sem piscar**: um script no `<head>` do `app/layout.tsx` aplica o tema salvo antes da primeira pintura (guia "preventing flash before hydration" do Next 16). Por isso o `<html>` tem `suppressHydrationWarning`. O script e o `readTheme`/`applyTheme` precisam dar o mesmo resultado, e há teste conferindo isso.
+- **Cor nova sempre por token** (`bg-card`, `text-muted-foreground`, `border-warning/40`…). Classe fixa como `bg-slate-50` ou `border-amber-300` fica errada no escuro. Exceção: a barra lateral, que é escura nos dois temas.
+- **Gráficos**: as cores das séries (`features/reports/colors.ts`) usam `light-dark(claro, escuro)` do CSS, que escolhe pela `color-scheme` do tema.
+
 ## Painel de observabilidade
 
 `src/features/reports`, em `/painel`, para todos os perfis (`reports:view`).

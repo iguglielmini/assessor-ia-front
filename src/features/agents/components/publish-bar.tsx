@@ -37,7 +37,7 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
         role="status"
         className={
           pending.length
-            ? "flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-warning-soft px-4 py-3 text-sm text-warning"
+            ? "flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"
             : "flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground"
         }
       >

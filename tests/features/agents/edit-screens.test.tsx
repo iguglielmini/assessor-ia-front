@@ -78,6 +78,13 @@ describe("telas de edição dos agentes", () => {
     await user.click(screen.getByRole("button", { name: "Criar assistente" }));
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalled());
     expect(navigation.router.replace).toHaveBeenLastCalledWith(expect.stringMatching(/^\/agentes\/assistentes\//));
+
+    // O Next guarda a tela de criação montada (cacheComponents): ao voltar, ela está limpa.
+    expect(screen.getByLabelText("Nome")).toHaveValue("");
+    expect(screen.getByLabelText("Assuntos")).toHaveValue("");
+    expect(screen.getByLabelText("Como ele deve agir com o cliente")).toHaveValue("");
+    expect(screen.queryByText(/Sugestão preenchida pelos documentos/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Sem bases, ele não tem o que consultar/)).toBeInTheDocument();
   });
 
   it("edita um assistente existente e descarta", async () => {

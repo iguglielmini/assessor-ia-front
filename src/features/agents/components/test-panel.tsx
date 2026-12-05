@@ -26,6 +26,8 @@ export function TestPanel({ config }: { config: AgentsConfig }) {
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, []);
 
+  // Em tela larga o painel tem a altura da janela e acompanha a rolagem: só a conversa rola dentro
+  // dele, e a caixa de digitar fica sempre à vista. Sem isso, a coluna cresce a cada mensagem.
   return (
     <section
       ref={ref}
@@ -33,7 +35,7 @@ export function TestPanel({ config }: { config: AgentsConfig }) {
       onKeyDown={(e) => {
         if (e.key === "Escape" && ref.current?.contains(e.target as Node)) close();
       }}
-      className="flex scroll-mt-4 flex-col gap-3 rounded-xl border bg-card p-4 duration-200 animate-in fade-in slide-in-from-right-4 sm:p-5"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-xl border bg-card p-4 duration-200 xl:sticky xl:top-6 xl:h-[calc(100dvh-3rem)] xl:self-start animate-in fade-in slide-in-from-right-4 sm:p-5"
     >
       <header className="flex items-center gap-3">
         <h2

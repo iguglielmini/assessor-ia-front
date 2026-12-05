@@ -25,7 +25,7 @@ export function ChannelCard({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn("flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5", attention && "border-amber-300")}
+      className={cn("flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5", attention && "border-warning/40")}
     >
       <header className="flex items-center gap-3">
         <span

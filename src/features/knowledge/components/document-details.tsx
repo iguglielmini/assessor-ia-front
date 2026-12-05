@@ -85,7 +85,7 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
       {doc.errorMessage && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-lg border border-red-200 bg-danger-soft p-3.5 text-sm text-danger"
+          className="flex flex-col gap-3 rounded-lg border border-danger/25 bg-danger-soft p-3.5 text-sm text-danger"
         >
           <span className="flex gap-2">
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -134,7 +134,7 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
             ) : (
               <Button
                 variant="outline"
-                className="border-red-300 text-danger hover:bg-danger-soft hover:text-danger"
+                className="border-danger/40 text-danger hover:bg-danger-soft hover:text-danger"
                 onClick={() => setActive.mutate(false)}
                 disabled={setActive.isPending || doc.status === "processing"}
               >

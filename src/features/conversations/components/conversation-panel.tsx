@@ -110,7 +110,7 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
         role="log"
         aria-label="Mensagens"
         aria-live="polite"
-        className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-slate-50/60 px-4 py-5"
+        className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-muted/40 px-4 py-5"
       >
         {conversation.messages.map((m) => (
           <MessageBubble key={m.id} message={m} />

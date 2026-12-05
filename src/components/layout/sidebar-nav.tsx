@@ -35,7 +35,7 @@ export function SidebarNav({ items, label }: { items: NavItem[]; label: string }
               <>
                 <span
                   aria-hidden="true"
-                  className="ml-auto min-w-6 rounded-full bg-danger px-1.5 py-0.5 text-center text-xs font-semibold text-white tabular-nums"
+                  className="ml-auto min-w-6 rounded-full bg-destructive px-1.5 py-0.5 text-center text-xs font-semibold text-white tabular-nums"
                 >
                   {item.badge.count > 99 ? "99+" : item.badge.count}
                 </span>

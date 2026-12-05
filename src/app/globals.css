@@ -50,6 +50,49 @@
   --sidebar-border: #334155;
   --sidebar-muted: #94a3b8;
 
+  /* Barras de rolagem, campos de data e outros controles nativos no tema certo. */
+  color-scheme: light;
+}
+
+/*
+ * Tema escuro (classe "dark" no <html>, posta por src/lib/theme.ts). Contraste AA conferido:
+ * texto 14:1, texto secundário 5,8:1 a 7:1, estados (sucesso, aviso, erro, info) acima de 8:1 no
+ * fundo "soft", botão de excluir 4,8:1. O menu lateral já é escuro e fica igual nos dois temas.
+ */
+.dark {
+  --background: #0b1120;
+  --foreground: #e5e7eb;
+  --card: #111827;
+  --card-foreground: #e5e7eb;
+  --popover: #111827;
+  --popover-foreground: #e5e7eb;
+
+  --primary: #2dd4bf;
+  --primary-foreground: #042f2e;
+  --secondary: #1f2937;
+  --secondary-foreground: #e5e7eb;
+  --muted: #1f2937;
+  --muted-foreground: #9ca3af;
+  --accent: #123b38;
+  --accent-foreground: #99f6e4;
+  --destructive: #dc2626;
+
+  --border: #263042;
+  --input: #374151;
+  --ring: #2dd4bf;
+
+  --success: #6ee7b7;
+  --success-soft: #052e22;
+  --warning: #fcd34d;
+  --warning-soft: #3a2a06;
+  --danger: #fca5a5;
+  --danger-soft: #3b0d0d;
+  --info: #93c5fd;
+  --info-soft: #172554;
+
+  --sidebar-border: #1f2937;
+
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -96,7 +139,6 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-muted: var(--sidebar-muted);
-
 }
 
 @layer base {
