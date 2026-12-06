@@ -30,7 +30,7 @@ export function ChannelsView() {
       ) : (
         // Um cartão por canal, cada um com a sua situação e o próximo passo. Os cartões têm a mesma
         // estrutura, então dá para bater o olho e ver o que falta.
-        <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid animate-reveal grid-cols-[minmax(0,1fr)] items-stretch gap-5 md:grid-cols-2 2xl:grid-cols-3">
           <TelegramCard channel={channels.telegram} />
           <WhatsappCard channel={channels.whatsapp} />
           <InternalCard channel={channels.internal} />

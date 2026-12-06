@@ -92,7 +92,9 @@ export function TeamView() {
         ) : !visible.length ? (
           <p className="p-5 text-sm text-muted-foreground">Ninguém encontrado para “{search.trim()}”.</p>
         ) : (
-          <MembersList members={visible} currentUserId={session?.id} />
+          <div className="animate-reveal">
+            <MembersList members={visible} currentUserId={session?.id} />
+          </div>
         )}
       </section>
 

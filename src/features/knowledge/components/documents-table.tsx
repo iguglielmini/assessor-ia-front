@@ -72,7 +72,7 @@ export function DocumentsTable() {
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
+    <div className="animate-reveal overflow-x-auto rounded-xl border bg-card">
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">Documentos. Selecione um para ver os detalhes.</caption>
         <thead>

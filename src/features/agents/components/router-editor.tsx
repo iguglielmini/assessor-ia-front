@@ -268,7 +268,7 @@ export function RouterEditor({ router, section }: { router: AgentsConfig["router
         <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset(values)}>
           Descartar
         </Button>
-        <Button type="submit" disabled={!isDirty || save.isPending}>
+        <Button type="submit" disabled={!isDirty} loading={save.isPending}>
           {save.isPending ? "Salvando…" : "Salvar"}
         </Button>
       </footer>

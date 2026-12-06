@@ -108,7 +108,7 @@ export function FirstAccessForm() {
         </p>
       )}
 
-      <Button type="submit" disabled={setPassword.isPending}>
+      <Button type="submit" loading={setPassword.isPending}>
         {setPassword.isPending ? "Salvando…" : "Salvar e entrar"}
       </Button>
     </form>

@@ -87,7 +87,7 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
               Cancelar
             </Button>
             <Button
-              disabled={publish.isPending}
+              loading={publish.isPending}
               onClick={() =>
                 publish.mutate(undefined, {
                   onSuccess: () => setOpen(false),

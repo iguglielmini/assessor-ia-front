@@ -221,7 +221,7 @@ function FileForm() {
         <Button type="button" variant="ghost" onClick={close}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={upload.isPending}>
+        <Button type="submit" loading={upload.isPending}>
           {upload.isPending ? "Enviando…" : "Enviar"}
         </Button>
       </DialogFooter>
@@ -318,7 +318,7 @@ function TextForm() {
         <Button type="button" variant="ghost" onClick={close}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={create.isPending}>
+        <Button type="submit" loading={create.isPending}>
           {create.isPending ? "Salvando…" : "Salvar"}
         </Button>
       </DialogFooter>

@@ -97,7 +97,7 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
               variant="outline"
               className="self-start"
               onClick={() => reprocess.mutate()}
-              disabled={reprocess.isPending}
+              loading={reprocess.isPending}
             >
               Reprocessar
             </Button>
@@ -120,7 +120,8 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
               type="submit"
               variant="outline"
               className="self-start"
-              disabled={!form.formState.isDirty || updateValidity.isPending}
+              disabled={!form.formState.isDirty}
+              loading={updateValidity.isPending}
             >
               {updateValidity.isPending ? "Salvando…" : "Salvar validade"}
             </Button>
@@ -128,7 +129,7 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
 
           <div className="flex flex-col gap-2 border-t pt-5">
             {doc.status === "inactive" ? (
-              <Button variant="outline" onClick={() => setActive.mutate(true)} disabled={setActive.isPending}>
+              <Button variant="outline" onClick={() => setActive.mutate(true)} loading={setActive.isPending}>
                 Reativar documento
               </Button>
             ) : (
@@ -136,7 +137,8 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
                 variant="outline"
                 className="border-danger/40 text-danger hover:bg-danger-soft hover:text-danger"
                 onClick={() => setActive.mutate(false)}
-                disabled={setActive.isPending || doc.status === "processing"}
+                disabled={doc.status === "processing"}
+                loading={setActive.isPending}
               >
                 Desativar documento
               </Button>

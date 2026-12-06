@@ -94,7 +94,8 @@ function RoleForm({ member, onClose }: { member: Member; onClose: () => void }) 
           Cancelar
         </Button>
         <Button
-          disabled={role === member.role || update.isPending}
+          disabled={role === member.role}
+          loading={update.isPending}
           onClick={() => update.mutate({ role }, { onSuccess: onClose })}
         >
           {update.isPending ? "Salvando…" : `Mudar para ${roleLabels[role]}`}
@@ -170,7 +171,7 @@ function PasswordForm({ member, onClose }: { member: Member; onClose: () => void
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={reset.isPending}>
+        <Button type="submit" loading={reset.isPending}>
           {reset.isPending ? "Redefinindo…" : "Redefinir senha"}
         </Button>
       </DialogFooter>
@@ -215,7 +216,7 @@ function AccessForm({ member, onClose }: { member: Member; onClose: () => void }
         </Button>
         <Button
           variant={disabling ? "destructive" : "default"}
-          disabled={update.isPending}
+          loading={update.isPending}
           onClick={() => update.mutate({ active: !disabling }, { onSuccess: onClose })}
         >
           {update.isPending ? "Salvando…" : disabling ? "Desativar acesso" : "Reativar acesso"}

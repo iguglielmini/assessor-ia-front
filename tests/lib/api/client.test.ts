@@ -56,9 +56,9 @@ describe("cliente HTTP da API", () => {
   });
 
   it("retorna undefined em 204 e transforma erros HTTP em ApiError", async () => {
-    fetchMock.mockResolvedValueOnce(response(204)).mockResolvedValueOnce(
-      response(403, { code: "forbidden", message: "Sem acesso" }),
-    );
+    fetchMock
+      .mockResolvedValueOnce(response(204))
+      .mockResolvedValueOnce(response(403, { code: "forbidden", message: "Sem acesso" }));
     await expect(apiRequest("/auth/logout", { method: "POST" })).resolves.toBeUndefined();
     await expect(apiRequest("/reports/live")).rejects.toMatchObject({
       status: 403,

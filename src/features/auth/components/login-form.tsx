@@ -117,7 +117,7 @@ export function LoginForm() {
         )}
       </div>
 
-      <Button type="submit" size="lg" disabled={login.isPending}>
+      <Button type="submit" size="lg" loading={login.isPending}>
         {login.isPending ? "Entrando…" : "Entrar"}
       </Button>
 

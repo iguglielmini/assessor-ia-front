@@ -156,7 +156,8 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
                 variant="outline"
                 size="sm"
                 onClick={suggestFromBases}
-                disabled={!baseIds.length || suggest.isPending}
+                disabled={!baseIds.length}
+                loading={suggest.isPending}
               >
                 <Sparkles aria-hidden="true" />
                 {suggest.isPending ? "Sugerindo…" : "Sugerir com IA"}
@@ -255,7 +256,7 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
             Descartar
           </Button>
         )}
-        <Button type="submit" disabled={(agent && !isDirty) || mutation.isPending}>
+        <Button type="submit" disabled={agent && !isDirty} loading={mutation.isPending}>
           {mutation.isPending ? "Salvando…" : agent ? "Salvar" : "Criar assistente"}
         </Button>
       </footer>

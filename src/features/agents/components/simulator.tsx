@@ -156,7 +156,8 @@ export function Simulator({
           type="submit"
           size="icon"
           aria-label="Enviar mensagem de teste"
-          disabled={!text.trim() || test.isPending}
+          disabled={!text.trim()}
+          loading={test.isPending}
         >
           <Send />
         </Button>

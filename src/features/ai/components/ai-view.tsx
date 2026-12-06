@@ -76,7 +76,9 @@ export function AiView() {
             </Button>
           </div>
         ) : (
-          <SetupTab config={config.data} />
+          <div className="animate-reveal">
+            <SetupTab config={config.data} />
+          </div>
         )}
       </div>
     </div>

@@ -25,7 +25,7 @@ export function LiveStrip() {
   return (
     <section
       aria-labelledby="agora"
-      className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border bg-card px-5 py-4"
+      className="flex animate-reveal flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border bg-card px-5 py-4"
     >
       <h2 id="agora" className="flex w-full items-center gap-2 text-sm font-semibold sm:w-auto">
         <span aria-hidden="true" className="relative flex size-2.5">

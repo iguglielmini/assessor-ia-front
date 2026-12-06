@@ -2,7 +2,7 @@
 
 import { CircleAlert, MessageCircleQuestion } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,98 +34,164 @@ export function OverviewView() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Filtro numa linha só, acima de tudo */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Período" className="flex rounded-lg bg-secondary p-1">
-          {periods.map((p) => (
-            <button
-              key={p.value}
-              type="button"
-              aria-pressed={period === p.value}
-              onClick={() => setPeriod(p.value)}
-              className={cn(
-                "min-h-10 cursor-pointer rounded-md px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-                period === p.value ? "bg-card font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        {data && (
-          <span className="text-xs text-muted-foreground" aria-live="polite">
-            {isPlaceholderData ? "Atualizando…" : `Dados de ${formatRelative(data.generatedAt)}`}
-          </span>
-        )}
-      </div>
-
+      {/* "Agora" não depende do período: fica fora das abas. */}
       <LiveStrip />
 
-      {isPending && <OverviewSkeleton />}
-
-      {isError && (
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border bg-card p-5 text-sm">
-          Não foi possível carregar o painel.
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            Tentar de novo
-          </Button>
+      <div className="flex flex-col">
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <PeriodTabs value={period} onChange={setPeriod} />
+          {data && (
+            <span className="pb-2.5 text-xs text-muted-foreground" aria-live="polite">
+              {isPlaceholderData ? "Atualizando…" : `Dados de ${formatRelative(data.generatedAt)}`}
+            </span>
+          )}
         </div>
-      )}
 
-      {data && (
-        <div className={cn("flex flex-col gap-5 transition-opacity", isPlaceholderData && "opacity-60")}>
-          <Kpis data={data} />
+        <div
+          role="tabpanel"
+          id="painel-periodo"
+          aria-labelledby={tabId(period)}
+          // Canto de cima reto só embaixo da primeira aba, onde ela encosta. O fundo é o mesmo da aba ativa:
+          // um tom entre a página e os cards, para os cards brancos se destacarem dentro do painel.
+          className={cn("rounded-xl border bg-card/60 p-4 sm:p-5", period === periods[0].value && "rounded-tl-none")}
+        >
+          {isPending && <OverviewSkeleton />}
 
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <ChartCard
-              title="Conversas por período"
-              description="Quantas o bot resolveu sozinho e quantas foram para a equipe."
-              legend={[
-                { label: "Bot resolveu", color: "bot" },
-                { label: "Transferidas para humano", color: "human" },
-              ]}
-              table={
-                <DataTable
-                  headers={["Período", "Bot resolveu", "Transferidas", "Total"]}
-                  rows={data.timeline.map((d) => [d.label, d.botResolved, d.handedOff, d.botResolved + d.handedOff])}
-                />
-              }
+          {isError && (
+            <div role="alert" className="flex flex-col items-start gap-3 text-sm">
+              Não foi possível carregar o painel.
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                Tentar de novo
+              </Button>
+            </div>
+          )}
+
+          {data && (
+            <div
+              className={cn("flex animate-reveal flex-col gap-5 transition-opacity", isPlaceholderData && "opacity-60")}
             >
-              <TimelineChart data={data.timeline} />
-            </ChartCard>
+              <Kpis data={data} />
 
-            <ChartCard
-              title="Transbordos por motivo"
-              description="Automático quando o bot decidiu, manual quando alguém da equipe transferiu."
-              legend={[
-                { label: "Automático", color: "auto" },
-                { label: "Manual", color: "human" },
-              ]}
-              table={
-                <DataTable
-                  headers={["Motivo", "Automático", "Manual", "Total"]}
-                  rows={data.handoffReasons.map((r) => [
-                    handoffReasonLabels[r.reason],
-                    r.auto,
-                    r.manual,
-                    r.auto + r.manual,
-                  ])}
-                />
-              }
-            >
-              <HandoffReasonsChart data={data.handoffReasons} />
-            </ChartCard>
-          </div>
+              <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <ChartCard
+                  title="Conversas por período"
+                  description="Quantas o bot resolveu sozinho e quantas foram para a equipe."
+                  legend={[
+                    { label: "Bot resolveu", color: "bot" },
+                    { label: "Transferidas para humano", color: "human" },
+                  ]}
+                  table={
+                    <DataTable
+                      headers={["Período", "Bot resolveu", "Transferidas", "Total"]}
+                      rows={data.timeline.map((d) => [
+                        d.label,
+                        d.botResolved,
+                        d.handedOff,
+                        d.botResolved + d.handedOff,
+                      ])}
+                    />
+                  }
+                >
+                  <TimelineChart data={data.timeline} />
+                </ChartCard>
 
-          <AgentsCard agents={data.agents} />
+                <ChartCard
+                  title="Transbordos por motivo"
+                  description="Automático quando o bot decidiu, manual quando alguém da equipe transferiu."
+                  legend={[
+                    { label: "Automático", color: "auto" },
+                    { label: "Manual", color: "human" },
+                  ]}
+                  table={
+                    <DataTable
+                      headers={["Motivo", "Automático", "Manual", "Total"]}
+                      rows={data.handoffReasons.map((r) => [
+                        handoffReasonLabels[r.reason],
+                        r.auto,
+                        r.manual,
+                        r.auto + r.manual,
+                      ])}
+                    />
+                  }
+                >
+                  <HandoffReasonsChart data={data.handoffReasons} />
+                </ChartCard>
+              </div>
 
-          <div className="grid gap-5 xl:grid-cols-3">
-            <TopDocumentsCard docs={data.knowledge.topDocuments} />
-            <UnansweredCard items={data.knowledge.unanswered} />
-            <ChannelsCard channels={data.channels} />
-          </div>
+              <AgentsCard agents={data.agents} />
+
+              <div className="grid gap-5 xl:grid-cols-3">
+                <TopDocumentsCard docs={data.knowledge.topDocuments} />
+                <UnansweredCard items={data.knowledge.unanswered} />
+                <ChannelsCard channels={data.channels} />
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
+    </div>
+  );
+}
+
+const tabId = (period: Period) => `aba-periodo-${period}`;
+
+/**
+ * Abas de período coladas ao painel: a ativa tem o fundo e a borda do painel e cobre a linha de cima
+ * dele, então parece uma pasta aberta. Setas, Home e End trocam de aba (padrão de abas da WAI-ARIA).
+ */
+function PeriodTabs({ value, onChange }: { value: Period; onChange: (period: Period) => void }) {
+  const refs = useRef<Partial<Record<Period, HTMLButtonElement | null>>>({});
+
+  const select = (index: number) => {
+    const next = periods[(index + periods.length) % periods.length].value;
+    onChange(next);
+    refs.current[next]?.focus();
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent, index: number) => {
+    const moves: Record<string, number> = {
+      ArrowRight: index + 1,
+      ArrowLeft: index - 1,
+      Home: 0,
+      End: periods.length - 1,
+    };
+    const target = moves[e.key];
+    if (target === undefined) return;
+    e.preventDefault();
+    select(target);
+  };
+
+  return (
+    <div role="tablist" aria-label="Período" className="flex">
+      {periods.map((p, index) => {
+        const active = p.value === value;
+        return (
+          <button
+            key={p.value}
+            ref={(el) => {
+              refs.current[p.value] = el;
+            }}
+            id={tabId(p.value)}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls="painel-periodo"
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(p.value)}
+            onKeyDown={(e) => onKeyDown(e, index)}
+            className={cn(
+              "relative min-h-11 cursor-pointer rounded-t-xl border border-b-0 px-5 text-[0.9375rem] transition-colors",
+              "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset",
+              active
+                ? // -mb-px + z-10: a aba cobre a borda de cima do painel e as duas viram uma peça só.
+                  "z-10 -mb-px border-border bg-card/60 pb-px font-semibold text-foreground"
+                : "border-transparent font-medium text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {p.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

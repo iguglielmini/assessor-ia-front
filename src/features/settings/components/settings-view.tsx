@@ -37,7 +37,9 @@ export function SettingsView() {
           </Button>
         </div>
       ) : (
-        <AssistantSection settings={chat.data} />
+        <div className="animate-reveal">
+          <AssistantSection settings={chat.data} />
+        </div>
       )}
     </div>
   );
@@ -81,7 +83,7 @@ function CompanySection({ name }: { name: string }) {
           <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset(defaults)}>
             Descartar
           </Button>
-          <Button type="submit" disabled={!isDirty || rename.isPending}>
+          <Button type="submit" disabled={!isDirty} loading={rename.isPending}>
             {rename.isPending ? "Salvando…" : "Salvar nome"}
           </Button>
         </div>
@@ -163,7 +165,7 @@ function AssistantSection({ settings }: { settings: ChatSettings }) {
           <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset(defaults)}>
             Descartar
           </Button>
-          <Button type="submit" disabled={!isDirty || save.isPending}>
+          <Button type="submit" disabled={!isDirty} loading={save.isPending}>
             {save.isPending ? "Salvando…" : "Salvar assessor"}
           </Button>
         </div>

@@ -39,9 +39,9 @@ describe("IA", () => {
       saveStage(stage, { stage, modelId: "gpt-6.2-sol", fallbackModelId: "gemini-3.1-pro-preview" });
     }
     expect(removeKey("anthropic").providers.find((p) => p.id === "anthropic")?.status).toBe("disconnected");
-    expect(() =>
-      saveStage("router", { stage: "router", modelId: "claude-haiku-5-5", fallbackModelId: null }),
-    ).toThrow(/Conecte/);
+    expect(() => saveStage("router", { stage: "router", modelId: "claude-haiku-5-5", fallbackModelId: null })).toThrow(
+      /Conecte/,
+    );
     expect(() =>
       saveStage("embeddings", { stage: "embeddings", modelId: "gpt-6.2-sol", fallbackModelId: null }),
     ).toThrow(/não serve/);

@@ -32,7 +32,7 @@ export function ConversationPanel() {
   if (isError || !data) return <EmptyState title="Não foi possível abrir esta conversa" />;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-4 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-rows-[minmax(0,1fr)]">
+    <div className="flex min-h-0 min-w-0 animate-reveal flex-col gap-4 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-rows-[minmax(0,1fr)]">
       <Thread conversation={data} />
       <Details conversation={data} />
       <HandoffDialog conversationId={data.id} />
@@ -100,12 +100,12 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
             </Button>
           )}
           {conversation.mode === "queue" && (
-            <Button onClick={() => takeOver.mutate()} disabled={takeOver.isPending}>
+            <Button onClick={() => takeOver.mutate()} loading={takeOver.isPending}>
               Assumir conversa
             </Button>
           )}
           {isMine && (
-            <Button variant="outline-primary" onClick={() => returnToBot.mutate()} disabled={returnToBot.isPending}>
+            <Button variant="outline-primary" onClick={() => returnToBot.mutate()} loading={returnToBot.isPending}>
               Devolver ao bot
             </Button>
           )}
@@ -116,12 +116,14 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
         {bannerText}
       </p>
 
+      {/* `relative`: os textos sr-only dos balões (position: absolute) ficam presos a esta área e são
+          cortados pela rolagem dela. Sem isso, eles se posicionam pela página e a esticam para baixo. */}
       <div
         ref={logRef}
         role="log"
         aria-label="Mensagens"
         aria-live="polite"
-        className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-muted/40 px-4 py-5"
+        className="relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-muted/40 px-4 py-5"
       >
         {conversation.messages.map((m) => (
           <MessageBubble key={m.id} message={m} />
@@ -190,7 +192,7 @@ function Composer({ conversationId }: { conversationId: string }) {
         placeholder="Escreva sua resposta"
         className="min-h-11 resize-none"
       />
-      <Button type="submit" size="icon" aria-label="Enviar resposta" disabled={!draft.trim() || send.isPending}>
+      <Button type="submit" size="icon" aria-label="Enviar resposta" disabled={!draft.trim()} loading={send.isPending}>
         <Send />
       </Button>
       <p id="resposta-dica" className="sr-only">

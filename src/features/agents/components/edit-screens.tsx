@@ -65,7 +65,7 @@ function WithConfig({ children }: { children: (config: AgentsConfig) => React.Re
       </div>
     );
   }
-  return <>{children(data)}</>;
+  return <div className="animate-reveal">{children(data)}</div>;
 }
 
 export function RulesScreen() {

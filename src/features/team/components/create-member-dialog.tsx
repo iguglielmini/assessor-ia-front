@@ -158,7 +158,7 @@ function CreateMemberForm({ onClose }: { onClose: () => void }) {
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={create.isPending}>
+        <Button type="submit" loading={create.isPending}>
           {create.isPending ? "Cadastrando…" : "Cadastrar"}
         </Button>
       </DialogFooter>

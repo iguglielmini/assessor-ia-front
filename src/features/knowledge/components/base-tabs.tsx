@@ -22,7 +22,7 @@ export function BaseTabs() {
   const tabs = [{ id: "all", name: "Todas", documentCount: total, internal: false }, ...(bases ?? [])];
 
   return (
-    <div role="group" aria-label="Bases de conhecimento" className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Bases de conhecimento" className="flex animate-reveal flex-wrap gap-2">
       {tabs.map((tab) => {
         const active = tab.id === current;
         return (

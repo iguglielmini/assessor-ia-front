@@ -5,7 +5,8 @@ import { documentSchema, knowledgeBaseSchema } from "@/features/knowledge/types"
 
 import { mockRequest } from "@/lib/api/mock";
 
-const login = (email: string) => mockRequest({ method: "POST", path: "/auth/login", body: { email, password: "demo" } });
+const login = (email: string) =>
+  mockRequest({ method: "POST", path: "/auth/login", body: { email, password: "demo" } });
 
 describe("conhecimento na API simulada", () => {
   beforeEach(() => sessionStorage.clear());
@@ -53,7 +54,9 @@ describe("conhecimento na API simulada", () => {
     const form = new FormData();
     form.append("file", new File(["x"], "planilha.xlsx"));
     form.append("baseId", "b_manual");
-    await expect(mockRequest({ method: "POST", path: "/documents", body: form })).rejects.toMatchObject({ status: 415 });
+    await expect(mockRequest({ method: "POST", path: "/documents", body: form })).rejects.toMatchObject({
+      status: 415,
+    });
   });
 
   it("funcionário consulta o conhecimento, mas não altera", async () => {

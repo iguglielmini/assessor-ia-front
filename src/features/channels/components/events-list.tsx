@@ -87,7 +87,7 @@ export function EventsList() {
             : "Nenhum evento ainda. Eles aparecem quando chegar a primeira mensagem."}
         </p>
       ) : (
-        <ul className="divide-y">
+        <ul className="animate-reveal divide-y">
           {visible.map((event) => (
             <li
               key={event.id}

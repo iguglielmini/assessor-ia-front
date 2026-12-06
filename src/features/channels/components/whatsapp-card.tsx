@@ -90,7 +90,7 @@ function WhatsappConnected({ channel }: { channel: WhatsappChannel }) {
         <Button
           variant="outline-primary"
           className="flex-1"
-          disabled={test.isPending}
+          loading={test.isPending}
           onClick={() => test.mutate("whatsapp")}
         >
           {test.isPending ? "Enviando…" : "Enviar teste"}
@@ -194,7 +194,7 @@ function WhatsappSetup({
 
       {hasCredentials && (
         <div className="mt-auto flex flex-col gap-2">
-          <Button disabled={verify.isPending} onClick={() => verify.mutate()}>
+          <Button loading={verify.isPending} onClick={() => verify.mutate()}>
             {verify.isPending ? "Verificando…" : "Verificar conexão"}
           </Button>
           {verify.isError && (
@@ -288,7 +288,7 @@ function CredentialsForm({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" loading={save.isPending}>
           {save.isPending ? "Validando…" : "Validar e continuar"}
         </Button>
         {onCancel && (

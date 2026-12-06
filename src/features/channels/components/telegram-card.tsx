@@ -99,7 +99,7 @@ function TelegramConnected({ channel }: { channel: TelegramChannel }) {
         <Button
           variant="outline-primary"
           className="flex-1"
-          disabled={test.isPending}
+          loading={test.isPending}
           onClick={() => test.mutate("telegram")}
         >
           {test.isPending ? "Enviando…" : "Enviar teste"}
@@ -186,7 +186,7 @@ function TelegramSetup({ onDone }: { onDone: () => void }) {
               className="min-w-48 flex-1 font-mono text-xs"
               {...form.register("token")}
             />
-            <Button type="submit" variant="outline-primary" disabled={validate.isPending}>
+            <Button type="submit" variant="outline-primary" loading={validate.isPending}>
               {validate.isPending ? "Validando…" : "Validar"}
             </Button>
           </div>
@@ -212,7 +212,7 @@ function TelegramSetup({ onDone }: { onDone: () => void }) {
         </p>
         <Button
           className="self-start"
-          disabled={connect.isPending}
+          loading={connect.isPending}
           onClick={() =>
             connect.mutate(token.trim(), {
               onSuccess: onDone,

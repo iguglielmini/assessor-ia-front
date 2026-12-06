@@ -131,7 +131,7 @@ export function HandoffDialog({ conversationId }: { conversationId: string }) {
             <Button type="button" variant="ghost" onClick={() => close(false)}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={handoff.isPending}>
+            <Button type="submit" loading={handoff.isPending}>
               {handoff.isPending ? "Transferindo…" : "Transferir"}
             </Button>
           </DialogFooter>

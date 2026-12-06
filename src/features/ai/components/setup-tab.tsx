@@ -174,7 +174,7 @@ function ProviderCard({ provider }: { provider: AiProvider }) {
             </p>
           )}
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button type="submit" size="sm" disabled={!key.trim() || save.isPending}>
+            <Button type="submit" size="sm" disabled={!key.trim()} loading={save.isPending}>
               {save.isPending ? "Validando…" : "Validar e salvar"}
             </Button>
             {provider.status === "connected" && (
@@ -191,7 +191,7 @@ function ProviderCard({ provider }: { provider: AiProvider }) {
               <KeyRound aria-hidden="true" />
               Trocar chave
             </Button>
-            <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => remove.mutate(provider.id)}>
+            <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate(provider.id)}>
               Remover
             </Button>
           </div>
@@ -323,7 +323,7 @@ function StageRow({ stage, config }: { stage: StageId; config: AiConfig }) {
               Cancelar
             </Button>
             <Button
-              disabled={save.isPending}
+              loading={save.isPending}
               onClick={() =>
                 save.mutate(
                   { stage, modelId, fallbackModelId: fallback === NO_FALLBACK ? null : fallback },
@@ -420,7 +420,7 @@ function BudgetSection({ config }: { config: AiConfig }) {
           <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset(defaults)}>
             Descartar
           </Button>
-          <Button type="submit" disabled={!isDirty || save.isPending}>
+          <Button type="submit" disabled={!isDirty} loading={save.isPending}>
             {save.isPending ? "Salvando…" : "Salvar orçamento"}
           </Button>
         </div>

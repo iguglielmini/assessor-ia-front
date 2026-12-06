@@ -33,8 +33,31 @@ describe("painel de relatórios", () => {
     expect(screen.getByText("Perguntas sem resposta")).toBeInTheDocument();
     expect(screen.getByText("WhatsApp")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "30 dias" }));
+    fireEvent.click(screen.getByRole("tab", { name: "30 dias" }));
     await waitFor(() => expect(overview).toHaveBeenCalledWith("30d"));
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("30 dias");
+  });
+
+  it("troca de período pelo teclado, como abas", async () => {
+    const overview = jest.spyOn(reportsApi, "overview").mockImplementation(async (period) => mockOverview(period));
+    renderOverview();
+
+    const semana = screen.getByRole("tab", { name: "7 dias" });
+    expect(semana).toHaveAttribute("aria-selected", "true");
+    expect(semana).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tab", { name: "Hoje" })).toHaveAttribute("tabindex", "-1");
+
+    fireEvent.keyDown(semana, { key: "ArrowRight" });
+    const mes = screen.getByRole("tab", { name: "30 dias" });
+    expect(mes).toHaveAttribute("aria-selected", "true");
+    expect(mes).toHaveFocus();
+    await waitFor(() => expect(overview).toHaveBeenCalledWith("30d"));
+
+    fireEvent.keyDown(mes, { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Hoje" })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Hoje" }), { key: "End" });
+    expect(screen.getByRole("tab", { name: "30 dias" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("exibe uma mensagem de erro e permite tentar novamente", async () => {

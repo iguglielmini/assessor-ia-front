@@ -41,7 +41,7 @@ export function DisconnectDialog({
           </Button>
           <Button
             variant="destructive"
-            disabled={disconnect.isPending}
+            loading={disconnect.isPending}
             onClick={() =>
               disconnect.mutate(channel, {
                 onSuccess: () => onOpenChange(false),

@@ -106,7 +106,7 @@ function NewBaseForm() {
         <Button type="button" variant="ghost" onClick={close}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={create.isPending}>
+        <Button type="submit" loading={create.isPending}>
           {create.isPending ? "Criando…" : "Criar base"}
         </Button>
       </DialogFooter>

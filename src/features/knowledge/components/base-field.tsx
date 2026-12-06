@@ -131,7 +131,7 @@ function InlineNewBase({
             }
           }}
         />
-        <Button type="button" onClick={submit} disabled={create.isPending}>
+        <Button type="button" onClick={submit} loading={create.isPending}>
           {create.isPending ? "Criando…" : "Criar"}
         </Button>
         {onCancel && (

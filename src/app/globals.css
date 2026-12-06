@@ -96,6 +96,10 @@
 }
 
 @theme inline {
+  /* Animações de carregamento: brilho do skeleton e entrada do conteúdo quando os dados chegam. */
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-reveal: reveal 240ms ease-out both;
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
 
@@ -150,6 +154,51 @@
   }
 }
 
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/*
+ * Transição entre páginas (ver src/app/(app)/template.tsx). A página antiga sai rápido, para não disputar
+ * atenção; a nova entra um pouco depois, subindo de leve. O menu lateral não participa: fica parado.
+ */
+::view-transition-old(.pagina-sai) {
+  animation: 120ms ease-in both pagina-sai;
+}
+::view-transition-new(.pagina-entra) {
+  animation: 220ms ease-out 60ms both pagina-entra;
+}
+/* O resto da tela (menu, cabeçalho) troca sem o crossfade padrão do navegador. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+@keyframes pagina-sai {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pagina-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 /* Respeita quem pediu menos movimento: animações e transições viram instantâneas. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -159,5 +208,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* Os pseudo-elementos da View Transition não casam com o seletor acima. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

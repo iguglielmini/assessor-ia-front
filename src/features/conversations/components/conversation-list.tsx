@@ -75,7 +75,7 @@ export function ConversationList() {
       {data && data.length === 0 && <EmptyState icon={Inbox} title="Nenhuma conversa aqui" className="m-3 border-0" />}
 
       {data && data.length > 0 && (
-        <ul className="min-h-0 flex-1 overflow-y-auto">
+        <ul className="min-h-0 flex-1 animate-reveal overflow-y-auto">
           {data.map((c) => {
             const selected = c.id === selectedId;
             return (

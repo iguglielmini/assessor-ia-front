@@ -17,8 +17,8 @@ describe("Painel", () => {
     expect(screen.getByRole("list", { name: "Conversas por período" })).toBeInTheDocument();
 
     for (const label of ["Hoje", "30 dias", "7 dias"]) {
-      await user.click(screen.getByRole("button", { name: label }));
-      await waitFor(() => expect(screen.getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "true"));
+      await user.click(screen.getByRole("tab", { name: label }));
+      await waitFor(() => expect(screen.getByRole("tab", { name: label })).toHaveAttribute("aria-selected", "true"));
     }
     for (const details of screen.getAllByText("Ver dados em tabela")) await user.click(details);
     expect(screen.getAllByRole("table").length).toBeGreaterThan(1);

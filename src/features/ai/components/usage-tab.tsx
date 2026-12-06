@@ -62,7 +62,7 @@ export function UsageTab() {
           </Button>
         </div>
       ) : (
-        <div className={cn("flex flex-col gap-5 transition-opacity", isPlaceholderData && "opacity-60")}>
+        <div className={cn("flex animate-reveal flex-col gap-5 transition-opacity", isPlaceholderData && "opacity-60")}>
           <MonthBudget month={data.month} onConfigure={() => setTab("setup")} />
 
           <div className="grid gap-4 md:grid-cols-3">
