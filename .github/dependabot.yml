@@ -21,6 +21,18 @@ updates:
       # O resto, minor e patch, num PR só (menos ruído); major continua em PR próprio, para ler as notas.
       npm-minor-e-patch:
         update-types: [minor, patch]
+    # Majors que dependem de outro pacote acompanhar. Reveja cada um quando a condição mudar.
+    ignore:
+      # O lint do Next usa o typescript-eslint, que aceita TypeScript < 6.1 (8.74.0, dez/2026).
+      # O TypeScript 7 quebra o `npm run lint`. Libere quando o typescript-eslint suportar o 7.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # O eslint-plugin-react (vem com o eslint-config-next) aceita ESLint até a 9.
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      # Os tipos do Node seguem a versão que roda o projeto (.nvmrc, Node 22). Troque os dois juntos.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
 
   # Actions do workflow. Elas estão fixadas por SHA: o Dependabot atualiza o SHA e o comentário da versão.
   - package-ecosystem: github-actions

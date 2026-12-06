@@ -68,12 +68,30 @@ jobs:
       - run: npm ci --ignore-scripts
       # Confere a assinatura do registro (e a procedência, quando o pacote publica) de tudo o que foi
       # instalado: pega pacote adulterado entre o npm e o CI.
+      #
+      # As chaves que validam as assinaturas vêm do TUF do Sigstore e ficam em cache no ~/.npm/_tuf. Como o
+      # setup-node restaura o ~/.npm (cache: npm), um _tuf antigo pode não ter a chave atual do npm e dar
+      # EMISSINGSIGNATUREKEY num pacote íntegro. Apagar só essa pasta força o npm a baixar as chaves de novo.
       - name: Assinaturas do registro (npm audit signatures)
-        run: npm audit signatures
+        run: |
+          echo "Node $(node --version), npm $(npm --version)"
+          cache_npm="$(npm config get cache)"
+          rm -rf "${cache_npm:?cache do npm não encontrado}/_tuf"
+          npm audit signatures
       # Produção: falha a partir de moderate. Desenvolvimento: falha em high e critical.
       # Exceções só pelo .npm-audit-ignore, com motivo e data de revisão.
       - name: Vulnerabilidades conhecidas (npm audit)
         run: npm run audit:deps
+      # Se algo acima falhar, guarda o log de debug do npm (fica só no runner e some com ele) para diagnóstico.
+      # O CI não usa token do registro, então o log não tem credencial.
+      - name: Guarda o log do npm (só se falhar)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-logs-dependencias
+          path: ~/.npm/_logs/
+          retention-days: 7
+          if-no-files-found: ignore
 
   testes:
     name: Testes e cobertura (mínimo 90%)
