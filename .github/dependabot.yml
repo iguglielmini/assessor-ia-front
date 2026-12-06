@@ -1,0 +1,30 @@
+# Dependabot: abre PRs de atualização toda semana. Cada PR passa pelo mesmo CI de qualquer mudança.
+# Alertas e PRs de segurança (fora da agenda semanal) são ligados em Settings → Code security.
+version: 2
+updates:
+  # Pacotes do npm (package.json + package-lock.json).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Espera 7 dias depois de uma versão sair antes de propor: dá tempo de a comunidade achar uma
+    # versão quebrada ou maliciosa e ela ser retirada do registro. Atualizações de segurança não esperam.
+    cooldown:
+      default-days: 7
+    groups:
+      # Next e o plugin de lint dele andam juntos (a versão é a mesma); React e React DOM também.
+      next:
+        patterns: ["next", "eslint-config-next"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      # O resto, minor e patch, num PR só (menos ruído); major continua em PR próprio, para ler as notas.
+      npm-minor-e-patch:
+        update-types: [minor, patch]
+
+  # Actions do workflow. Elas estão fixadas por SHA: o Dependabot atualiza o SHA e o comentário da versão.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

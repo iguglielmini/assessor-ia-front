@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Toda segunda às 9h23 UTC (6h23 em Fortaleza): roda tudo na main de novo, para pegar vulnerabilidade
+  # publicada durante a semana numa dependência que não mudou. Minuto "quebrado" para fugir do pico das 9h00
+  # (e não coincidir com o CI do back, às 9h17).
+  schedule:
+    - cron: "23 9 * * 1"
+
+# Permissão mínima para todos os jobs: só ler o código. Quem precisar de mais pede no próprio job.
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a execução anterior. O evento entra no grupo para a execução
+# semanal não cancelar (nem ser cancelada por) um push na main.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+# Pipeline em estágios, do erro mais barato para o mais caro:
+#   1. qualidade (lint e tipos) e dependencias (npm audit e assinaturas), em paralelo, sem depender de nada;
+#   2. testes (Jest, cobertura mínima de 90%) e build (next build, subida e /login), depois da qualidade.
+#
+# `npm ci --ignore-scripts`: nenhum pacote roda script de instalação na máquina do CI. É por esse caminho
+# que um pacote comprometido costuma agir. Nada aqui precisa deles (o único com script é o @parcel/watcher,
+# do modo watch do Jest, que o CI não usa).
+#
+# Toda action de terceiros fica fixada pelo SHA completo do commit, com a versão em comentário: uma tag
+# pode ser movida para outro código (aconteceu com a trivy-action, GHSA-69fq-xp46-6x23); um SHA, não.
+jobs:
+  qualidade:
+    name: Qualidade (lint e tipos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+
+  dependencias:
+    name: Dependências (npm audit e assinaturas)
+    # Em paralelo à qualidade e sem depender de nenhum job: é barato e independe do lint.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Confere a assinatura do registro (e a procedência, quando o pacote publica) de tudo o que foi
+      # instalado: pega pacote adulterado entre o npm e o CI.
+      - name: Assinaturas do registro (npm audit signatures)
+        run: npm audit signatures
+      # Produção: falha a partir de moderate. Desenvolvimento: falha em high e critical.
+      # Exceções só pelo .npm-audit-ignore, com motivo e data de revisão.
+      - name: Vulnerabilidades conhecidas (npm audit)
+        run: npm run audit:deps
+
+  testes:
+    name: Testes e cobertura (mínimo 90%)
+    needs: qualidade
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # A cobertura mínima (90%) está no jest.config.ts: abaixo dela o Jest sai com erro.
+      - name: Jest
+        run: npm test -- --ci
+
+  build:
+    name: Build e subida (next build, next start)
+    needs: qualidade
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # O build de verdade fala com o FastAPI (sem a API simulada). A URL só é usada pelo servidor do Next
+      # nos rewrites de /api/*; a subida abaixo testa só a tela de login, que não chama a API.
+      NEXT_PUBLIC_API_MOCK: "false"
+      API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: next build
+        run: npm run build
+      - name: Sobe o servidor e espera a tela de login
+        run: |
+          npm start -- --port 3000 > next-start.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fs -o /dev/null http://localhost:3000/login; then
+              echo "Servidor no ar: /login respondeu 200."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "O servidor não respondeu em 30 s."
+          cat next-start.log
+          exit 1

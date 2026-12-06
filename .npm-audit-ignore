@@ -1,0 +1,4 @@
+# Exceções da auditoria de dependências (scripts/auditar-dependencias.mjs).
+# Uma por linha: <GHSA-ID> <AAAA-MM-DD> <motivo>
+# A data é quando revisar: depois dela a exceção vence e o CI volta a falhar.
+# Só use quando não houver versão corrigida ou quando ela quebrar algo; registre o porquê.
