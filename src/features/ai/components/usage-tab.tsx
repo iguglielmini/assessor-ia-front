@@ -11,7 +11,7 @@ import { KpiTile } from "@/features/reports/components/kpi-tile";
 import { cn } from "@/lib/utils";
 
 import { PROVIDERS, periodLabels, providerColor, providerNames, stageInfo } from "../constants";
-import { formatBRL, formatCount, formatMinutes, formatTokens } from "../format";
+import { formatBRL, formatCalls, formatCount, formatMinutes, formatShare, formatTokens } from "../format";
 import { useAiUsage } from "../hooks";
 import { useAiUi } from "../store";
 import type { Usage, UsagePeriod } from "../types";
@@ -235,17 +235,18 @@ function ByStage({ usage }: { usage: Usage }) {
                 <span className="font-medium">{stageInfo[s.stage].label}</span>
                 <span className="tabular-nums">
                   {formatBRL(s.cost)}{" "}
-                  <span className="text-xs text-muted-foreground">({Math.round((s.cost / total) * 100)}%)</span>
+                  <span className="text-xs text-muted-foreground">({formatShare(s.cost, total)})</span>
                 </span>
               </div>
               <span className="relative h-2 rounded-full" style={fill("track")} aria-hidden="true">
                 <span
                   className="absolute inset-y-0 left-0 rounded-full"
-                  style={{ ...fill("bot"), width: `${(s.cost / total) * 100}%` }}
+                  // Com algum custo, a barra nunca some: no mínimo 4px, mesmo quando é menos de 1% do total.
+                  style={{ ...fill("bot"), width: s.cost > 0 ? `max(4px, ${(s.cost / total) * 100}%)` : 0 }}
                 />
               </span>
               <span className="text-xs text-muted-foreground">
-                {formatCount(s.calls)} chamadas ·{" "}
+                {formatCalls(s.calls)} ·{" "}
                 {s.stage === "audio" ? `${formatMinutes(s.seconds)} de áudio` : `${formatTokens(s.tokens)} tokens`}
               </span>
             </li>
