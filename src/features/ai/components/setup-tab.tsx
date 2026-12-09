@@ -310,7 +310,7 @@ function StageRow({ stage, config }: { stage: StageId; config: AiConfig }) {
             <DialogDescription>
               {stage === "embeddings"
                 ? "Os documentos do Conhecimento precisam ser lidos de novo com o modelo novo. Enquanto isso, a busca continua com a leitura antiga."
-                : "Vale para as próximas mensagens de todos os canais, na hora. O jeito de responder e o custo podem mudar. Se puder, teste antes no simulador da tela de Agentes."}
+                : "Vale para as próximas mensagens de todos os canais, na hora. O jeito de responder e o custo podem mudar. Se puder, teste antes no simulador da tela Assessor."}
             </DialogDescription>
           </DialogHeader>
           {save.isError && (

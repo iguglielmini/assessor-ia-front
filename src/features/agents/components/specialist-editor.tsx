@@ -1,5 +1,7 @@
 "use client";
 
+import { discard } from "./discard";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -67,6 +69,7 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
   const defaults = agent ? toForm(agent) : empty;
   const form = useForm<SpecialistForm>({ resolver: zodResolver(specialistFormSchema), defaultValues: defaults });
   const { errors, isDirty } = form.formState;
+  useUnsavedChangesGuard(isDirty);
 
   const onSubmit = form.handleSubmit((values) => {
     const draft = toDraft(values);
@@ -252,12 +255,12 @@ export function SpecialistEditor({ agent }: { agent?: Specialist }) {
       <footer className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 rounded-b-xl border-t bg-card px-5 py-4 sm:px-6">
         {isDirty && <span className="mr-auto text-sm text-warning">Alterações não salvas</span>}
         {agent && (
-          <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset(defaults)}>
+          <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => discard(form, defaults)}>
             Descartar
           </Button>
         )}
         <Button type="submit" disabled={agent && !isDirty} loading={mutation.isPending}>
-          {mutation.isPending ? "Salvando…" : agent ? "Salvar" : "Criar assistente"}
+          {mutation.isPending ? "Salvando…" : agent ? "Salvar rascunho" : "Criar assistente"}
         </Button>
       </footer>
     </form>

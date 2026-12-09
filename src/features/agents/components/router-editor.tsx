@@ -1,5 +1,7 @@
 "use client";
 
+import { discard } from "./discard";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { Controller, useForm, type FieldErrors } from "react-hook-form";
@@ -40,6 +42,7 @@ export function RouterEditor({ router, section }: { router: AgentsConfig["router
   const { state: _state, ...values } = router;
   const form = useForm<RouterForm>({ resolver: zodResolver(routerFormSchema), defaultValues: values });
   const { errors, isDirty } = form.formState;
+  useUnsavedChangesGuard(isDirty);
 
   const onSubmit = form.handleSubmit((data) => {
     save.mutate(data, {
@@ -56,7 +59,7 @@ export function RouterEditor({ router, section }: { router: AgentsConfig["router
         {section === "rules" ? (
           <>
             <Group
-              title="Regras de conduta"
+              title="Suas regras"
               description="Como todos os assistentes devem se comportar: tom de voz, o que nunca dizer ou prometer, como tratar reclamações. Vão inteiras em toda resposta, então não dependem de a pergunta parecer com elas."
             >
               <Label htmlFor="router-guidelines" className="sr-only">
@@ -142,7 +145,8 @@ export function RouterEditor({ router, section }: { router: AgentsConfig["router
                     )}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Mais alto, a recepção pergunta mais. Mais baixo, arrisca mais.
+                    O quanto a recepção precisa ter certeza do assunto para chamar um assistente. Mais alto, ela
+                    pergunta ao cliente quando fica em dúvida; mais baixo, responde mais vezes e erra mais.
                   </p>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -163,7 +167,10 @@ export function RouterEditor({ router, section }: { router: AgentsConfig["router
                       </Select>
                     )}
                   />
-                  <p className="text-xs text-muted-foreground">Ex.: “quanto custa e posso trocar depois?”</p>
+                  <p className="text-xs text-muted-foreground">
+                    Quando o cliente pergunta duas coisas na mesma mensagem, cada assistente responde a sua parte numa
+                    resposta só. Ex.: “quanto custa e posso trocar depois?”
+                  </p>
                 </div>
               </div>
             </Group>
@@ -265,11 +272,11 @@ export function RouterEditor({ router, section }: { router: AgentsConfig["router
 
       <footer className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 rounded-b-xl border-t bg-card px-5 py-4 sm:px-6">
         {isDirty && <span className="mr-auto text-sm text-warning">Alterações não salvas</span>}
-        <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => form.reset(values)}>
+        <Button type="button" variant="ghost" disabled={!isDirty} onClick={() => discard(form, values)}>
           Descartar
         </Button>
         <Button type="submit" disabled={!isDirty} loading={save.isPending}>
-          {save.isPending ? "Salvando…" : "Salvar"}
+          {save.isPending ? "Salvando…" : "Salvar rascunho"}
         </Button>
       </footer>
     </form>

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { routes } from "@/config/routes";
+import { Tile } from "@/components/ui/tile";
 import { cn } from "@/lib/utils";
 
 import { publishStateBadge, publishStateLabels } from "../constants";
@@ -48,10 +49,10 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
       .length + router.handoffRules.alwaysHuman.length;
 
   return (
-    <section aria-labelledby="flow-title" className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5">
+    <section aria-labelledby="flow-title" className="flex flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="flow-title" className="text-base font-semibold">
+          <h2 id="flow-title" className="font-display text-base font-semibold">
             Como o atendimento funciona
           </h2>
           <p className="text-xs text-muted-foreground">Clique em um bloco para ver como ele está e editar.</p>
@@ -106,7 +107,7 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
         <Connector passed={!!path && path.agentIds.size > 0} />
 
         <li>
-          <div className="flex flex-col gap-3 rounded-xl border border-dashed p-3">
+          <div className="flex flex-col gap-3 border-t pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">
                 Assistentes{" "}
@@ -168,7 +169,7 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
         <Connector passed={path?.outcome === "asked" || path?.outcome === "handoff"} />
 
         <li>
-          <div className="flex flex-col gap-3 rounded-xl border border-dashed p-3">
+          <div className="flex flex-col gap-3 border-t pt-4">
             <div>
               <h3 className="text-sm font-semibold">Quando o atendimento automático não resolve</h3>
               <p className="text-xs text-muted-foreground">
@@ -228,6 +229,7 @@ function AgentNode({
       passed={passed}
       muted={!agent.active}
       onClick={onClick}
+      icon={<Tile seed={agent.name} size={18} />}
       title={agent.name}
       subtitle={agent.intent}
       state={agent.state}
@@ -274,7 +276,7 @@ function FlowNode({
       onClick={onClick}
       aria-current={selected ? "true" : undefined}
       className={cn(
-        "flex min-h-24 cursor-pointer flex-col gap-1.5 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none",
+        "flex min-h-24 cursor-pointer flex-col gap-1.5 rounded-md border bg-card px-3.5 py-3 text-left transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none",
         passed && "border-primary/60 bg-primary/5",
         selected && "border-primary ring-1 ring-primary",
         muted && "border-dashed",

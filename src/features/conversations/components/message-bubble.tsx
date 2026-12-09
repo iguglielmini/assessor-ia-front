@@ -1,6 +1,7 @@
 import { Lock, Mic } from "lucide-react";
 
 import { RichText } from "@/components/ui/rich-text";
+import { Tile, tileSeed } from "@/components/ui/tile";
 import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -35,10 +36,10 @@ function AudioMessage({ message }: { message: Message }) {
       className="flex flex-col gap-1.5 rounded-2xl rounded-bl-sm border bg-card px-3.5 py-2.5 text-sm"
       title={AUDIO_HELP}
     >
-      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-muted-foreground">
         <Mic aria-hidden className="size-3.5 shrink-0" />
-        <span>Áudio{duration != null ? ` · ${formatDuration(duration)}` : ""}</span>
-        {transcribed ? <span>· Transcrição automática</span> : null}
+        <span className="whitespace-nowrap">Áudio{duration != null ? ` · ${formatDuration(duration)}` : ""}</span>
+        {transcribed ? <span className="whitespace-nowrap">· Transcrição automática</span> : null}
       </p>
       {transcribed ? (
         <p className="leading-relaxed whitespace-pre-wrap">{message.text}</p>
@@ -62,14 +63,21 @@ export function MessageBubble({ message }: { message: Message }) {
   const fromCustomer = message.author === "customer";
   const caption =
     message.author === "bot"
-      ? `Bot${message.agentLabel ? ` · ${message.agentLabel}` : ""}`
+      ? `Assessor${message.agentLabel ? ` · ${message.agentLabel}` : ""}`
       : message.author === "agent"
         ? (message.authorName ?? "Equipe")
         : null;
   const media = message.media;
 
-  return (
-    <div className={cn("flex max-w-[80%] flex-col gap-1", fromCustomer ? "self-start" : "items-end self-end")}>
+  const botTile = message.author === "bot" && message.agentLabel ? tileSeed(message.agentLabel) : null;
+
+  const bubble = (
+    <div
+      className={cn(
+        "flex flex-col gap-1",
+        fromCustomer ? "max-w-[80%] self-start" : botTile ? "min-w-0 items-end" : "max-w-[80%] items-end self-end",
+      )}
+    >
       {media?.kind === "audio" ? (
         // Sem player: o áudio foi descartado depois da transcrição.
         <AudioMessage message={message} />
@@ -87,23 +95,34 @@ export function MessageBubble({ message }: { message: Message }) {
         // O bot escreve com parágrafos, listas e negrito.
         <RichText
           text={message.text}
-          className="rounded-2xl rounded-br-sm bg-teal-50 px-3.5 py-2.5 text-sm leading-relaxed text-teal-950"
+          className="rounded-2xl rounded-br-sm bg-accent px-3.5 py-2.5 text-sm leading-relaxed text-foreground"
         />
       ) : (
         <p
           className={cn(
             "rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
             fromCustomer && "rounded-bl-sm border bg-card",
-            message.author === "agent" && "rounded-br-sm bg-primary text-primary-foreground",
+            message.author === "agent" && "rounded-br-sm bg-warning-soft text-foreground",
           )}
         >
           {message.text}
         </p>
       )}
-      <span className="text-xs text-muted-foreground">
-        {caption ? `${caption} · ` : ""}
-        {formatTime(message.createdAt)}
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span>
+          {caption ? `${caption} · ` : ""}
+          {formatTime(message.createdAt)}
+        </span>
       </span>
+    </div>
+  );
+
+  // O assistente que respondeu assina com o seu azulejo, como avatar: o mesmo da tela do assessor e do Painel.
+  if (!botTile) return bubble;
+  return (
+    <div className="flex max-w-[85%] items-end gap-2 self-end">
+      {bubble}
+      <Tile seed={botTile} size={28} className="mb-6 rounded-[5px]" />
     </div>
   );
 }

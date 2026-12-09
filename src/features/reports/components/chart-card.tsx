@@ -26,7 +26,7 @@ export function ChartCard({
     <section className={cn("flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-5", className)}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="font-display text-base font-semibold">{title}</h2>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
         {action}
@@ -61,7 +61,7 @@ export function DataTable({ headers, rows }: { headers: string[]; rows: (string 
   return (
     <table className="w-full min-w-[420px] border-collapse text-sm">
       <thead>
-        <tr className="text-left text-xs tracking-wide text-muted-foreground uppercase">
+        <tr className="text-left text-xs text-muted-foreground">
           {headers.map((h, i) => (
             <th key={h} className={cn("border-b px-2 py-2 font-semibold", i > 0 && "text-right")}>
               {h}

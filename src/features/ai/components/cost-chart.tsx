@@ -91,7 +91,7 @@ export function CostChart({ data }: { data: Usage["byDay"] }) {
       </div>
       <div className="ml-14 flex gap-[3px]" aria-hidden="true">
         {data.map((d, i) => (
-          <span key={d.date} className="min-w-0 flex-1 text-center text-[11px] leading-tight text-muted-foreground">
+          <span key={d.date} className="min-w-0 flex-1 text-center text-xs leading-tight text-muted-foreground">
             {i % labelEvery === 0 ? dayLabel(d.date) : ""}
           </span>
         ))}

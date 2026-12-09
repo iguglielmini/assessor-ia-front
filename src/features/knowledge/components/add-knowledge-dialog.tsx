@@ -205,7 +205,7 @@ function FileForm() {
       />
 
       <ValidityFields
-        register={form.register}
+        control={form.control}
         errors={form.formState.errors}
         timeZoneLabel={timeZoneLabel(timeZone)}
         idPrefix="add-file"
@@ -302,7 +302,7 @@ function TextForm() {
       />
 
       <ValidityFields
-        register={form.register}
+        control={form.control}
         errors={form.formState.errors}
         timeZoneLabel={timeZoneLabel(timeZone)}
         idPrefix="add-text"

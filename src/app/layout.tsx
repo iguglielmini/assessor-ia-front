@@ -7,16 +7,14 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 // Fontes servidas localmente (pacotes @fontsource), sem depender do Google Fonts no build.
-const inter = localFont({
-  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
-  variable: "--font-inter",
+// Archivo com os eixos de peso e largura: a largura expandida desenha os títulos (ver globals.css).
+const archivo = localFont({
+  src: "../../node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2",
+  variable: "--font-archivo",
   display: "swap",
-});
-
-const spaceGrotesk = localFont({
-  src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
-  variable: "--font-space-grotesk",
-  display: "swap",
+  weight: "100 900",
+  // Sem isto o navegador não usa o eixo de largura e `font-stretch` não muda nada.
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
 });
 
 export const metadata: Metadata = {
@@ -24,13 +22,13 @@ export const metadata: Metadata = {
     default: "AssessorIA",
     template: "%s · AssessorIA",
   },
-  description: "Agentes de atendimento com IA para qualquer tipo de empresa.",
+  description: "Assessor de atendimento com IA para qualquer tipo de empresa.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: o script do tema põe a classe "dark" no <html> antes de o React hidratar.
-    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} h-full`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${archivo.variable} h-full`} suppressHydrationWarning>
       <head>
         {/* Aplica o tema salvo antes da primeira pintura (sem piscar claro antes do escuro). */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

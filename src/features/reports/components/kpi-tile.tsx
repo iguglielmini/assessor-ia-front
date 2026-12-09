@@ -26,9 +26,9 @@ export function KpiTile({
     change === null ? "sem período anterior" : `${change > 0 ? "+" : ""}${formatPercent(change)} vs período anterior`;
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+    <div className="flex flex-col gap-1.5 px-5 py-4">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="font-display text-3xl font-semibold tabular-nums">{value}</span>
+      <span className="font-display text-2xl font-semibold tabular-nums">{value}</span>
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
         <Icon aria-hidden="true" className="size-3.5" />
         {changeText}

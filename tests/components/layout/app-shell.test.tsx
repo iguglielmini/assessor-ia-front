@@ -24,7 +24,7 @@ describe("estrutura do painel", () => {
       within(nav)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Painel", "Conversas", "Conhecimento"]);
+    ).toEqual(["Conversas", "Painel", "Conhecimento"]);
     expect(within(nav).getByRole("link", { name: "Conversas" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Funcionário")).toBeInTheDocument();
 

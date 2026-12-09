@@ -169,7 +169,7 @@ export function sendTest(channel: "telegram" | "whatsapp") {
     });
   const sentTo =
     channel === "telegram"
-      ? "João Pedro, a última pessoa que falou com o bot"
+      ? "João Pedro, a última pessoa que falou com o assessor"
       : state.channels.whatsapp.joinedNumbers[0];
   log(channel, "test_sent", `Mensagem de teste para ${channel === "telegram" ? "João Pedro" : sentTo}`, "Entregue");
   return { sentTo };

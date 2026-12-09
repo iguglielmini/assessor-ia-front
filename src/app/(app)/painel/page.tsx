@@ -11,7 +11,7 @@ export default function OverviewPage() {
     <RequirePermission permission="reports:view">
       <PageHeader
         title="Painel"
-        description="Como o atendimento está indo: o que o bot resolve, o que vai para a equipe e por quê."
+        description="Como o atendimento está indo: o que o assessor resolve, o que vai para a equipe e por quê."
       />
       <OverviewView />
     </RequirePermission>

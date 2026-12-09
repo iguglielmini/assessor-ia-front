@@ -138,7 +138,7 @@ function checkBases(baseIds: string[]) {
     if (base.internal) {
       throw new ApiError(422, {
         code: "internal_base",
-        message: `A base “${base.name}” é interna e não pode ser usada por agentes.`,
+        message: `A base “${base.name}” é interna e não pode ser usada por assistentes.`,
       });
     }
   }
@@ -168,7 +168,7 @@ export function saveRouter(input: RouterConfig) {
 export function createSpecialist(draft: SpecialistDraft) {
   checkBases(draft.baseIds);
   if (specialists.some((s) => s.draft.name.toLowerCase() === draft.name.trim().toLowerCase())) {
-    throw new ApiError(409, { code: "agent_exists", message: "Já existe um agente com esse nome." });
+    throw new ApiError(409, { code: "agent_exists", message: "Já existe um assistente com esse nome." });
   }
   const rec: SpecialistRecord = {
     id: `a_${++seq}`,
@@ -182,7 +182,7 @@ export function createSpecialist(draft: SpecialistDraft) {
 
 export function saveSpecialist(id: string, draft: SpecialistDraft) {
   const rec = specialists.find((s) => s.id === id);
-  if (!rec) throw new ApiError(404, { code: "agent_not_found", message: "Agente não encontrado." });
+  if (!rec) throw new ApiError(404, { code: "agent_not_found", message: "Assistente não encontrado." });
   checkBases(draft.baseIds);
   rec.draft = structuredClone(draft);
   rec.updatedAt = iso(Date.now());
@@ -193,7 +193,7 @@ export function publish(userName: string) {
   if (!specialists.some((s) => s.draft.active)) {
     throw new ApiError(422, {
       code: "no_active_agents",
-      message: "Deixe pelo menos um agente ativo antes de publicar.",
+      message: "Deixe pelo menos um assistente ativo antes de colocar no ar.",
     });
   }
   router.published = structuredClone(router.draft);

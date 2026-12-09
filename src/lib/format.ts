@@ -22,6 +22,11 @@ export function waitingText(prefix: string, iso: string, now = Date.now()) {
   return relative.startsWith("há ") ? `${prefix} ${relative}` : `${prefix} desde ${relative}`;
 }
 
+/** Minutos inteiros desde `iso` (nunca negativo). */
+export function waitingMinutes(iso: string, now = Date.now()) {
+  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+}
+
 export function formatCurrency(value: number, currency = "BRL") {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(value);
 }

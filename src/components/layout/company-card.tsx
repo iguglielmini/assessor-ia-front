@@ -13,7 +13,7 @@ export function CompanyCard() {
     <div className="flex min-h-13 items-center gap-2.5 rounded-lg border border-sidebar-border px-2.5">
       <span
         aria-hidden="true"
-        className="flex size-8 shrink-0 items-center justify-center rounded-md bg-amber-200 text-xs font-bold text-amber-900"
+        className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-xs font-bold text-sidebar"
       >
         {initials(user.company.name)}
       </span>

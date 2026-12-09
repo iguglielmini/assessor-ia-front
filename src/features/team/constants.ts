@@ -26,8 +26,8 @@ export const roleDescriptions: Record<Role, { summary: string; can: string[] }> 
     ],
   },
   manager: {
-    summary: "Toca o dia a dia: atendimento, conhecimento, agentes e equipe.",
-    can: ["Painel e todas as conversas", "Conhecimento e agentes", "Equipe (gerentes e funcionários)"],
+    summary: "Toca o dia a dia: atendimento, conhecimento, assessor e equipe.",
+    can: ["Painel e todas as conversas", "Conhecimento e assessor", "Equipe (gerentes e funcionários)"],
   },
   agent: {
     summary: "Atende os clientes que passam para a equipe.",

@@ -11,7 +11,7 @@ export default function KnowledgePage() {
     <RequirePermission permission="knowledge:view">
       <PageHeader
         title="Conhecimento"
-        description="Explicações e regras que os agentes consultam para responder. Só o que estiver pronto e dentro da validade é usado."
+        description="Explicações e regras que o assessor consulta para responder. Só o que estiver pronto e dentro da validade é usado."
         actions={<KnowledgeActions />}
       />
       <KnowledgeView />

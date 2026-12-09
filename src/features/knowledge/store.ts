@@ -1,5 +1,8 @@
 import { create } from "zustand";
 
+/** Abaixo de xl o detalhe do documento abre numa gaveta, não ao lado da lista. */
+export const COMPACT_QUERY = "(max-width: 1279px)";
+
 export type AddMode = "file" | "text";
 
 /** Estado de tela do Conhecimento. Bases e documentos ficam no cache do TanStack Query. */

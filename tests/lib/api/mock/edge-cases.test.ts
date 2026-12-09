@@ -78,6 +78,6 @@ describe("regras dos agentes simulados", () => {
 
   it("não publica sem nenhum agente ativo", () => {
     for (const s of getConfig().specialists) saveSpecialist(s.id, { ...s, active: false });
-    expect(() => publish("Ana")).toThrow(/pelo menos um agente ativo/);
+    expect(() => publish("Ana")).toThrow(/pelo menos um assistente ativo/);
   });
 });

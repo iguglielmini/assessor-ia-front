@@ -82,7 +82,7 @@ function useConversationAction<TVars>(action: (vars: TVars) => Promise<Conversat
 export function useHandoff(id: string) {
   return useConversationAction(
     (input: HandoffInput) => conversationsApi.handoff(id, input),
-    "Conversa transferida para atendimento humano.",
+    "Conversa transferida para a equipe.",
   );
 }
 
@@ -91,7 +91,7 @@ export function useTakeOver(id: string) {
 }
 
 export function useReturnToBot(id: string) {
-  return useConversationAction(() => conversationsApi.returnToBot(id), "Conversa devolvida ao bot.");
+  return useConversationAction(() => conversationsApi.returnToBot(id), "Conversa devolvida ao assessor.");
 }
 
 export function useSendMessage(id: string) {

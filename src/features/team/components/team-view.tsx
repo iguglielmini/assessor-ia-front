@@ -46,12 +46,14 @@ export function TeamView() {
             {members && (
               <p className="text-xs text-muted-foreground">
                 {activeCount} {activeCount === 1 ? "pessoa com acesso" : "pessoas com acesso"}
+                {members.length > activeCount &&
+                  ` · ${members.length - activeCount} ${members.length - activeCount === 1 ? "desativada" : "desativadas"}`}
               </p>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {(members?.length ?? 0) > 5 && (
-              <div className="relative w-full sm:w-60">
+              <div className="relative w-full sm:w-72">
                 <Search
                   aria-hidden="true"
                   className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -64,7 +66,7 @@ export function TeamView() {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por nome ou e-mail"
+                  placeholder="Nome ou e-mail"
                   className="h-10 pl-9"
                 />
               </div>

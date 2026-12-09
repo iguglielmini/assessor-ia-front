@@ -52,7 +52,7 @@ describe("mídia restrita na conversa", () => {
     const thread = await screen.findByRole("log", { name: "Mensagens" });
     expect(await within(thread).findByText("Imagem restrita")).toBeInTheDocument();
     expect(within(thread).getByText(/Por segurança, não recebemos fotos nem arquivos/)).toBeInTheDocument();
-    expect(within(thread).getByText(/Bot · Aviso de segurança/)).toBeInTheDocument();
+    expect(within(thread).getByText(/Assessor · Aviso de segurança/)).toBeInTheDocument();
     expect(within(thread).queryByText(MARKER)).not.toBeInTheDocument();
   });
 

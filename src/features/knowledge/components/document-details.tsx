@@ -111,7 +111,7 @@ function Details({ doc }: { doc: KnowledgeDocument }) {
         <>
           <form onSubmit={onSave} noValidate className="flex flex-col gap-3 border-t pt-5">
             <ValidityFields
-              register={form.register}
+              control={form.control}
               errors={form.formState.errors}
               timeZoneLabel={timeZoneLabel(timeZone)}
               idPrefix="doc"

@@ -10,6 +10,8 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground",
+        /** O assessor (a IA que atende o cliente): sempre no cobalto da marca. */
+        brand: "bg-accent text-accent-foreground",
         neutral: "bg-secondary text-secondary-foreground",
         success: "bg-success-soft text-success",
         warning: "bg-warning-soft text-warning",

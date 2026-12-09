@@ -115,7 +115,11 @@ function attention(user: { id: string; name: string }): Attention {
   return { queue: count("queue"), awaitingReply: count("awaiting_reply"), assigned: count("assigned"), items };
 }
 
-/** Vai ao cliente, assinada pela pessoa, quando alguém da equipe assume (igual à API). */
+/**
+ * Vai ao cliente, assinada pela pessoa, quando a conversa é transferida para outra pessoa da equipe.
+ * Quem assume a conversa sozinho (ou transfere para si) não manda nada automático: a apresentação
+ * aparece como rascunho no campo de mensagem, para a pessoa revisar antes de enviar.
+ */
 function pushTakeOver(conversation: ConversationDetail, person: { id: string; name: string }) {
   const firstName = person.name.trim().split(/\s+/)[0] || "alguém da equipe";
   push(conversation, {
@@ -313,7 +317,9 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     if (method === "GET" && !action) return clone(conversation);
 
     if (method === "POST" && action === "handoff") {
-      if (conversation.mode !== "bot")
+      // Do assessor para a equipe, ou de quem está atendendo para a fila ou um colega.
+      const ownsIt = conversation.mode === "human" && conversation.assignee?.id === user.id;
+      if (conversation.mode !== "bot" && !ownsIt)
         throw new ApiError(409, { code: "invalid_state", message: "A conversa já está com a equipe." });
       const input = body as HandoffInput;
       // Mesma regra do backend: "Regra de encaminhamento" é só do atendimento automático.
@@ -348,7 +354,7 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
           agentLabel: "Mensagem automática",
         });
       }
-      if (assignee) pushTakeOver(conversation, assignee);
+      if (assignee && assignee.id !== user.id) pushTakeOver(conversation, assignee);
       if (assignee && assignee.id !== user.id) pendingTransfers.set(conversation.id, assignee.id);
       return clone(conversation);
     }
@@ -364,7 +370,6 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
         authorName: null,
         agentLabel: null,
       });
-      pushTakeOver(conversation, user);
       return clone(conversation);
     }
 
@@ -372,7 +377,12 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
       conversation.mode = "bot";
       conversation.assignee = null;
       pendingTransfers.delete(conversation.id);
-      push(conversation, { author: "system", text: "Conversa devolvida ao bot", authorName: null, agentLabel: null });
+      push(conversation, {
+        author: "system",
+        text: "Conversa devolvida ao assessor",
+        authorName: null,
+        agentLabel: null,
+      });
       const assistant = getChatSettings().assistantName.trim();
       push(conversation, {
         author: "bot",

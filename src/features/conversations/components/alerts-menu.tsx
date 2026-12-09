@@ -45,9 +45,12 @@ export function AlertsMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline">
+        {/* O estado fica escrito ao lado: o sino riscado sozinho não diz nada a quem chega. No celular, só o ícone. */}
+        <Button variant="outline" className="max-sm:size-11 max-sm:px-0">
           {on ? <Bell aria-hidden="true" /> : <BellOff aria-hidden="true" />}
-          Avisos
+          <span className="max-sm:sr-only">
+            Avisos <span className="font-normal text-muted-foreground">{on ? "ligados" : "desligados"}</span>
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">

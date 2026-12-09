@@ -19,7 +19,7 @@ export function InternalCard({ channel }: { channel: Channels["internal"] }) {
     <ChannelCard
       id="internal"
       icon={<MessagesSquare />}
-      iconClassName="bg-teal-50 text-teal-700"
+      iconClassName="bg-accent text-accent-foreground"
       title="Chat interno"
       subtitle="Para a equipe testar no painel"
       status={{ label: "Sempre ativo", variant: "success" }}

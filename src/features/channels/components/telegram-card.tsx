@@ -32,7 +32,7 @@ export function TelegramCard({ channel }: { channel: TelegramChannel }) {
     <ChannelCard
       id="telegram"
       icon={<Send />}
-      iconClassName="bg-sky-100 text-sky-700"
+      iconClassName="bg-muted text-foreground"
       title="Telegram"
       subtitle={channel.botUsername ? `@${channel.botUsername}` : "Um bot atende seus clientes"}
       status={status[channel.status]}
@@ -104,7 +104,7 @@ function TelegramConnected({ channel }: { channel: TelegramChannel }) {
         >
           {test.isPending ? "Enviando…" : "Enviar teste"}
         </Button>
-        <Button variant="outline" className="flex-1" onClick={() => setConfirm(true)}>
+        <Button variant="outline-destructive" className="flex-1" onClick={() => setConfirm(true)}>
           Desconectar
         </Button>
       </div>

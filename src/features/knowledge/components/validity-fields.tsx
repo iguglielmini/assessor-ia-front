@@ -1,24 +1,25 @@
 "use client";
 
-import type { FieldErrors, FieldValues, Path, UseFormRegister } from "react-hook-form";
+import { type Control, Controller, type FieldErrors, type FieldValues, type Path } from "react-hook-form";
 
-import { Input } from "@/components/ui/input";
+import { DateTimeInput } from "@/components/ui/datetime-input";
 import { Label } from "@/components/ui/label";
 
 import type { ValidityInput } from "../types";
 
 /** Início e fim da validade, digitados no fuso da empresa. Reutilizado no upload, no texto e no detalhe. */
 export function ValidityFields<T extends FieldValues & ValidityInput>({
-  register,
+  control,
   errors,
   timeZoneLabel,
   idPrefix,
 }: {
-  register: UseFormRegister<T>;
+  control: Control<T>;
   errors: FieldErrors<T>;
   timeZoneLabel: string;
   idPrefix: string;
 }) {
+  const fromError = errors.validFrom?.message as string | undefined;
   const untilError = errors.validUntil?.message as string | undefined;
   return (
     <fieldset className="@container flex flex-col gap-3">
@@ -31,26 +32,51 @@ export function ValidityFields<T extends FieldValues & ValidityInput>({
           <Label htmlFor={`${idPrefix}-from`} className="font-normal text-muted-foreground">
             Começa em
           </Label>
-          <Input id={`${idPrefix}-from`} type="datetime-local" {...register("validFrom" as Path<T>)} />
+          <Controller
+            control={control}
+            name={"validFrom" as Path<T>}
+            render={({ field }) => (
+              <DateTimeInput
+                id={`${idPrefix}-from`}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                aria-invalid={!!fromError}
+                aria-describedby={fromError ? `${idPrefix}-from-error` : undefined}
+              />
+            )}
+          />
+          {fromError && (
+            <p id={`${idPrefix}-from-error`} className="text-xs text-danger">
+              {fromError}
+            </p>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-until`} className="font-normal text-muted-foreground">
             Termina em (não incluso)
           </Label>
-          <Input
-            id={`${idPrefix}-until`}
-            type="datetime-local"
-            aria-invalid={!!untilError}
-            aria-describedby={untilError ? `${idPrefix}-until-error` : undefined}
-            {...register("validUntil" as Path<T>)}
+          <Controller
+            control={control}
+            name={"validUntil" as Path<T>}
+            render={({ field }) => (
+              <DateTimeInput
+                id={`${idPrefix}-until`}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                aria-invalid={!!untilError}
+                aria-describedby={untilError ? `${idPrefix}-until-error` : undefined}
+              />
+            )}
           />
+          {untilError && (
+            <p id={`${idPrefix}-until-error`} className="text-xs text-danger">
+              {untilError}
+            </p>
+          )}
         </div>
       </div>
-      {untilError && (
-        <p id={`${idPrefix}-until-error`} className="text-xs text-danger">
-          {untilError}
-        </p>
-      )}
       <p className="text-xs leading-relaxed text-muted-foreground">
         Horário de {timeZoneLabel}. Sem datas, vale a partir de agora e sem prazo. No horário de término, ele deixa de
         ser usado.

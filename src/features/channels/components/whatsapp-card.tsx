@@ -43,7 +43,7 @@ export function WhatsappCard({ channel }: { channel: WhatsappChannel }) {
     <ChannelCard
       id="whatsapp"
       icon={<MessageCircle />}
-      iconClassName="bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
+      iconClassName="bg-muted text-foreground"
       title="WhatsApp"
       subtitle="Pelo Sandbox do Twilio, para testes"
       status={status[channel.status]}
@@ -95,7 +95,7 @@ function WhatsappConnected({ channel }: { channel: WhatsappChannel }) {
         >
           {test.isPending ? "Enviando…" : "Enviar teste"}
         </Button>
-        <Button variant="outline" className="flex-1" onClick={() => setConfirm(true)}>
+        <Button variant="outline-destructive" className="flex-1" onClick={() => setConfirm(true)}>
           Desconectar
         </Button>
       </div>

@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-import { formatDuration, formatInt } from "../format";
+import { formatInt } from "../format";
 import { useLive } from "../hooks";
 
 /** Situação da fila agora, atualizada a cada 10 segundos. */
@@ -17,9 +19,9 @@ export function LiveStrip() {
 
   const items = [
     { label: "Na fila", value: formatInt(data.inQueue), alert: data.inQueue > 0 },
-    { label: "Em atendimento humano", value: formatInt(data.inProgress) },
-    { label: "Com o bot agora", value: formatInt(data.botActive) },
-    { label: "Maior espera na fila", value: data.inQueue ? formatDuration(data.longestWaitSec) : "—" },
+    { label: "Com a equipe agora", value: formatInt(data.inProgress) },
+    { label: "Com o assessor agora", value: formatInt(data.botActive) },
+    { label: "Maior espera na fila", value: data.inQueue ? waitMinutes(data.longestWaitSec) : "—" },
   ];
 
   return (
@@ -34,25 +36,35 @@ export function LiveStrip() {
         </span>
         Agora
       </h2>
-      <dl className="flex flex-1 flex-wrap gap-x-8 gap-y-3" aria-live="polite">
+      <dl
+        className="grid w-full grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:w-auto sm:flex-1 sm:flex-wrap sm:gap-x-8"
+        aria-live="polite"
+      >
         {items.map((item) => (
           <div key={item.label} className="flex flex-col">
             <dt className="text-xs text-muted-foreground">{item.label}</dt>
-            <dd className="font-display text-xl font-semibold tabular-nums">
+            <dd className={cn("font-display text-xl font-semibold tabular-nums", item.alert && "text-danger")}>
               {item.value}
-              {item.alert && (
-                <Link
-                  href={routes.conversations}
-                  className="ml-2 align-middle text-xs font-semibold text-primary hover:underline"
-                >
-                  Abrir fila
-                </Link>
-              )}
             </dd>
           </div>
         ))}
       </dl>
-      <span className="text-xs text-muted-foreground">Atualizado às {formatTime(data.updatedAt)}</span>
+      <span className="flex w-full items-center justify-between gap-3 sm:w-auto">
+        <span className="text-xs text-muted-foreground">Atualizado às {formatTime(data.updatedAt)}</span>
+        {data.inQueue > 0 && (
+          <Button asChild size="sm">
+            <Link href={routes.conversations}>Abrir fila</Link>
+          </Button>
+        )}
+      </span>
     </section>
   );
+}
+
+/** "12 min", "menos de 1 min", "1 h 05 min": a mesma precisão da lista de conversas, sem segundos. */
+function waitMinutes(sec: number) {
+  const min = Math.floor(sec / 60);
+  if (min < 1) return "menos de 1 min";
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
 }

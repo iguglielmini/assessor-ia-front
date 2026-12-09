@@ -36,12 +36,12 @@ describe("tela de Conhecimento", () => {
     const frete = screen.getByRole("complementary", { name: /Frete grátis Nordeste/ });
 
     // Fim antes do começo não passa.
-    fireEvent.change(within(frete).getByLabelText("Começa em"), { target: { value: "2026-12-10T10:00" } });
-    fireEvent.change(within(frete).getByLabelText(/Termina em/), { target: { value: "2026-12-01T10:00" } });
+    fireEvent.change(within(frete).getByLabelText("Começa em"), { target: { value: "10/12/2026 10:00" } });
+    fireEvent.change(within(frete).getByLabelText(/Termina em/), { target: { value: "01/12/2026 10:00" } });
     await user.click(within(frete).getByRole("button", { name: "Salvar validade" }));
     expect(await within(frete).findByText("O fim precisa ser depois do início.")).toBeInTheDocument();
 
-    fireEvent.change(within(frete).getByLabelText(/Termina em/), { target: { value: "2026-12-20T10:00" } });
+    fireEvent.change(within(frete).getByLabelText(/Termina em/), { target: { value: "20/12/2026 10:00" } });
     await user.click(within(frete).getByRole("button", { name: "Salvar validade" }));
     await waitFor(() =>
       expect(

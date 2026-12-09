@@ -3,7 +3,7 @@ import type { BadgeVariant } from "@/components/ui/badge";
 import type { AttentionKind, Channel, ConversationFilter, ConversationMode, HandoffReason } from "./types";
 
 export const handoffReasonLabels: Record<HandoffReason, string> = {
-  no_answer: "Bot não soube responder",
+  no_answer: "Assessor sem resposta",
   customer_requested: "Cliente pediu uma pessoa",
   complaint: "Reclamação ou insatisfação",
   system_action: "Precisa de ação no sistema",
@@ -19,14 +19,14 @@ export const channelLabels: Record<Channel, string> = {
 };
 
 export const modeLabels: Record<ConversationMode, string> = {
-  bot: "Bot",
+  bot: "Com o assessor",
   queue: "Na fila",
   human: "Em atendimento",
   closed: "Encerrada",
 };
 
 export const modeBadge: Record<ConversationMode, BadgeVariant> = {
-  bot: "success",
+  bot: "brand",
   queue: "danger",
   human: "warning",
   closed: "neutral",
@@ -34,9 +34,9 @@ export const modeBadge: Record<ConversationMode, BadgeVariant> = {
 
 export const filterLabels: Record<ConversationFilter, string> = {
   all: "Todas",
-  queue: "Na fila",
+  queue: "Fila",
   mine: "Minhas",
-  bot: "Bot",
+  bot: "Assessor",
 };
 
 /** Selo na lista de conversas e título do aviso. */

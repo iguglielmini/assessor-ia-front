@@ -83,8 +83,11 @@ export function fileTypeOf(name: string): FileType | null {
 }
 
 /** Validade como digitada (datetime-local no fuso da empresa). Fim, se houver, depois do início. */
+const INCOMPLETE = "Complete a data como dd/mm/aaaa hh:mm, ou deixe em branco.";
+const dateTimeText = z.string().regex(/^$|^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, INCOMPLETE);
+
 export const validityInputSchema = z
-  .object({ validFrom: z.string(), validUntil: z.string() })
+  .object({ validFrom: dateTimeText, validUntil: dateTimeText })
   .refine((v) => !v.validFrom || !v.validUntil || v.validUntil > v.validFrom, {
     message: "O fim precisa ser depois do início.",
     path: ["validUntil"],

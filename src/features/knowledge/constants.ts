@@ -15,7 +15,7 @@ export const statusBadge: Record<DocumentStatus, BadgeVariant> = {
   processing: "info",
   ready: "success",
   scheduled: "warning",
-  expired: "neutral",
+  expired: "warning",
   error: "danger",
   inactive: "neutral",
 };
@@ -23,10 +23,11 @@ export const statusBadge: Record<DocumentStatus, BadgeVariant> = {
 /** O que cada estado significa para quem usa, mostrado no detalhe. */
 export const statusHelp: Record<DocumentStatus, string> = {
   processing: "Ainda não é usado nas respostas. Fica pronto em instantes.",
-  ready: "Usado pelos agentes nas respostas.",
+  ready: "Usado pelo assessor nas respostas.",
   scheduled: "Pronto, mas só passa a ser usado quando a validade começar.",
   expired: "A validade acabou. Não é mais usado, nem em conversas que já o citaram.",
-  error: "Não foi processado. Se havia uma versão anterior, ela continua valendo.",
+  error:
+    "Esta versão não foi processada e não entra nas respostas. Se havia uma versão anterior, ela continua valendo.",
   inactive: "Desativado. Não é usado nas respostas até ser reativado.",
 };
 
@@ -46,8 +47,8 @@ export function stageLabel(key: (typeof stageKeys)[number], origin: "file" | "te
     if (fileType === "txt") return "Texto lido";
     return "Texto extraído do PDF";
   }
-  if (key === "chunking") return "Trechos gerados";
-  return "Pronto para busca";
+  if (key === "chunking") return "Organizado para consulta";
+  return "Pronto para o assessor usar";
 }
 
 export const fileTypeLabels: Record<FileType, string> = { pdf: "PDF", image: "imagem", txt: "TXT" };

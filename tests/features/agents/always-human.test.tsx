@@ -46,7 +46,7 @@ describe("regras de encaminhamento (Precisa de uma pessoa)", () => {
     await addRule(user, "x".repeat(121));
     expect(within(list()).getByText("121 de 120 caracteres")).toBeInTheDocument();
     await addRule(user, "o cliente MENCIONA procon ou advogado");
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
     expect(await within(list()).findByText("Escreva a situação com pelo menos 3 caracteres.")).toBeInTheDocument();
     expect(within(list()).getByText("Use até 120 caracteres.")).toBeInTheDocument();
     expect(within(list()).getByText("Essa situação já está na lista.")).toBeInTheDocument();
@@ -63,8 +63,8 @@ describe("regras de encaminhamento (Precisa de uma pessoa)", () => {
       await user.click(within(list()).getByRole("button", { name: `Remover situação ${index}` }));
     }
 
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled());
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar rascunho" })).toBeDisabled());
     expect(within(list()).getByLabelText("Situação 1")).toHaveValue("O cliente menciona Procon ou advogado");
     expect(within(list()).getByLabelText("Situação 2")).toHaveValue("Assunto de saúde, como alergia ao material");
   });

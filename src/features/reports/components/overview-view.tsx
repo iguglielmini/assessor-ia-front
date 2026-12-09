@@ -7,15 +7,20 @@ import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tile } from "@/components/ui/tile";
 import { routes } from "@/config/routes";
+import { useSession } from "@/features/auth/hooks";
 import { channelLabels, handoffReasonLabels } from "@/features/conversations/constants";
 import { formatRelative } from "@/lib/format";
+import { can } from "@/lib/permissions";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 import { fill } from "../colors";
 import { formatCompact, formatDuration, formatInt, formatMs, formatPercent } from "../format";
 import { useOverview } from "../hooks";
 import type { Overview, Period } from "../types";
+import { AttentionStrip } from "./attention-strip";
 import { ChartCard, DataTable } from "./chart-card";
 import { HandoffReasonsChart } from "./handoff-reasons-chart";
 import { KpiTile } from "./kpi-tile";
@@ -31,30 +36,27 @@ const periods: { value: Period; label: string }[] = [
 export function OverviewView() {
   const [period, setPeriod] = useState<Period>("7d");
   const { data, isPending, isError, isPlaceholderData, refetch } = useOverview(period);
+  const compact = useMediaQuery("(max-width: 639px)");
+  const [showCharts, setShowCharts] = useState(false);
 
   return (
     <div className="flex flex-col gap-5">
       {/* "Agora" não depende do período: fica fora das abas. */}
       <LiveStrip />
 
-      <div className="flex flex-col">
-        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 border-b">
           <PeriodTabs value={period} onChange={setPeriod} />
           {data && (
             <span className="pb-2.5 text-xs text-muted-foreground" aria-live="polite">
-              {isPlaceholderData ? "Atualizando…" : `Dados de ${formatRelative(data.generatedAt)}`}
+              {isPlaceholderData
+                ? "Atualizando…"
+                : `O período vale para tudo abaixo · Calculado ${formatRelative(data.generatedAt)}`}
             </span>
           )}
         </div>
 
-        <div
-          role="tabpanel"
-          id="painel-periodo"
-          aria-labelledby={tabId(period)}
-          // Canto de cima reto só embaixo da primeira aba, onde ela encosta. O fundo é o mesmo da aba ativa:
-          // um tom entre a página e os cards, para os cards brancos se destacarem dentro do painel.
-          className={cn("rounded-xl border bg-card/60 p-4 sm:p-5", period === periods[0].value && "rounded-tl-none")}
-        >
+        <div role="tabpanel" id="painel-periodo" aria-labelledby={tabId(period)}>
           {isPending && <OverviewSkeleton />}
 
           {isError && (
@@ -70,61 +72,72 @@ export function OverviewView() {
             <div
               className={cn("flex animate-reveal flex-col gap-5 transition-opacity", isPlaceholderData && "opacity-60")}
             >
+              {/* Primeiro "está indo bem?" (os números), depois o que pede ação, depois o detalhe. */}
               <Kpis data={data} />
+              <AttentionStrip channels={data.channels} />
+              <UnansweredCard items={data.knowledge.unanswered} />
 
-              <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                <ChartCard
-                  title="Conversas por período"
-                  description="Quantas o bot resolveu sozinho e quantas foram para a equipe."
-                  legend={[
-                    { label: "Bot resolveu", color: "bot" },
-                    { label: "Transferidas para humano", color: "human" },
-                  ]}
-                  table={
-                    <DataTable
-                      headers={["Período", "Bot resolveu", "Transferidas", "Total"]}
-                      rows={data.timeline.map((d) => [
-                        d.label,
-                        d.botResolved,
-                        d.handedOff,
-                        d.botResolved + d.handedOff,
-                      ])}
-                    />
-                  }
-                >
-                  <TimelineChart data={data.timeline} />
-                </ChartCard>
+              {/* No celular os gráficos ficam recolhidos: o resumo acima já responde, e a tela não vira um rolo. */}
+              {compact && !showCharts ? (
+                <Button variant="outline" onClick={() => setShowCharts(true)} className="self-start">
+                  Ver gráficos e detalhes
+                </Button>
+              ) : (
+                <>
+                  <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                    <ChartCard
+                      title="Conversas por período"
+                      description="Quantas o assessor resolveu sozinho e quantas foram para a equipe."
+                      legend={[
+                        { label: "Assessor resolveu", color: "bot" },
+                        { label: "Transferidas para a equipe", color: "human" },
+                      ]}
+                      table={
+                        <DataTable
+                          headers={["Período", "Assessor resolveu", "Transferidas", "Total"]}
+                          rows={data.timeline.map((d) => [
+                            d.label,
+                            d.botResolved,
+                            d.handedOff,
+                            d.botResolved + d.handedOff,
+                          ])}
+                        />
+                      }
+                    >
+                      <TimelineChart data={data.timeline} />
+                    </ChartCard>
 
-                <ChartCard
-                  title="Transbordos por motivo"
-                  description="Automático quando o bot decidiu, manual quando alguém da equipe transferiu."
-                  legend={[
-                    { label: "Automático", color: "auto" },
-                    { label: "Manual", color: "human" },
-                  ]}
-                  table={
-                    <DataTable
-                      headers={["Motivo", "Automático", "Manual", "Total"]}
-                      rows={data.handoffReasons.map((r) => [
-                        handoffReasonLabels[r.reason],
-                        r.auto,
-                        r.manual,
-                        r.auto + r.manual,
-                      ])}
-                    />
-                  }
-                >
-                  <HandoffReasonsChart data={data.handoffReasons} />
-                </ChartCard>
-              </div>
+                    <ChartCard
+                      title="Transbordos por motivo"
+                      description="Automático quando o assessor decidiu, manual quando alguém da equipe transferiu."
+                      legend={[
+                        { label: "Automático", color: "auto" },
+                        { label: "Pela equipe", color: "human" },
+                      ]}
+                      table={
+                        <DataTable
+                          headers={["Motivo", "Automático", "Pela equipe", "Total"]}
+                          rows={data.handoffReasons.map((r) => [
+                            handoffReasonLabels[r.reason],
+                            r.auto,
+                            r.manual,
+                            r.auto + r.manual,
+                          ])}
+                        />
+                      }
+                    >
+                      <HandoffReasonsChart data={data.handoffReasons} />
+                    </ChartCard>
+                  </div>
 
-              <AgentsCard agents={data.agents} />
+                  <div className="grid gap-5 xl:grid-cols-2">
+                    <TopDocumentsCard docs={data.knowledge.topDocuments} />
+                    <ChannelsCard channels={data.channels} />
+                  </div>
 
-              <div className="grid gap-5 xl:grid-cols-3">
-                <TopDocumentsCard docs={data.knowledge.topDocuments} />
-                <UnansweredCard items={data.knowledge.unanswered} />
-                <ChannelsCard channels={data.channels} />
-              </div>
+                  <AgentsCard agents={data.agents} />
+                </>
+              )}
             </div>
           )}
         </div>
@@ -136,8 +149,8 @@ export function OverviewView() {
 const tabId = (period: Period) => `aba-periodo-${period}`;
 
 /**
- * Abas de período coladas ao painel: a ativa tem o fundo e a borda do painel e cobre a linha de cima
- * dele, então parece uma pasta aberta. Setas, Home e End trocam de aba (padrão de abas da WAI-ARIA).
+ * Abas de período, no mesmo estilo das abas da tela de IA: sublinhado na ativa.
+ * Setas, Home e End trocam de aba (padrão de abas da WAI-ARIA).
  */
 function PeriodTabs({ value, onChange }: { value: Period; onChange: (period: Period) => void }) {
   const refs = useRef<Partial<Record<Period, HTMLButtonElement | null>>>({});
@@ -180,12 +193,11 @@ function PeriodTabs({ value, onChange }: { value: Period; onChange: (period: Per
             onClick={() => onChange(p.value)}
             onKeyDown={(e) => onKeyDown(e, index)}
             className={cn(
-              "relative min-h-11 cursor-pointer rounded-t-xl border border-b-0 px-5 text-[0.9375rem] transition-colors",
+              "relative -mb-px min-h-11 cursor-pointer border-b-2 px-4 text-sm font-medium transition-colors",
               "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset",
               active
-                ? // -mb-px + z-10: a aba cobre a borda de cima do painel e as duas viram uma peça só.
-                  "z-10 -mb-px border-border bg-card/60 pb-px font-semibold text-foreground"
-                : "border-transparent font-medium text-muted-foreground hover:text-foreground",
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {p.label}
@@ -196,80 +208,93 @@ function PeriodTabs({ value, onChange }: { value: Period; onChange: (period: Per
   );
 }
 
+/** Três números que respondem "o atendimento está indo bem?". O resto está nos gráficos. */
 function Kpis({ data }: { data: Overview }) {
   const k = data.kpis;
   return (
-    <section aria-label="Indicadores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+    <section
+      aria-label="Indicadores"
+      className="grid divide-y rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+    >
       <KpiTile
         label="Conversas"
         value={formatInt(k.conversations.value)}
         current={k.conversations.value}
         previous={k.conversations.previous}
+        hint={`${formatInt(k.handoffs.value)} foram para a equipe`}
       />
       <KpiTile
-        label="Resolvidas pelo bot"
+        label="Resolvidas pelo assessor"
         value={formatPercent(k.botResolutionRate.value)}
         current={k.botResolutionRate.value}
         previous={k.botResolutionRate.previous}
-      />
-      <KpiTile
-        label="Transbordos"
-        value={formatInt(k.handoffs.value)}
-        current={k.handoffs.value}
-        previous={k.handoffs.previous}
-        hint={`${formatInt(k.handoffs.auto)} automáticos · ${formatInt(k.handoffs.manual)} manuais`}
       />
       <KpiTile
         label="Tempo até alguém assumir"
         value={formatDuration(k.medianTimeToAssumeSec.value)}
         current={k.medianTimeToAssumeSec.value}
         previous={k.medianTimeToAssumeSec.previous}
-        hint="Mediana"
-      />
-      <KpiTile
-        label="Primeira resposta do bot"
-        value={formatMs(k.p95FirstResponseMs.value)}
-        current={k.p95FirstResponseMs.value}
-        previous={k.p95FirstResponseMs.previous}
-        hint="p95"
-      />
-      <KpiTile
-        label="Execuções com falha"
-        value={formatInt(k.failedRuns.value)}
-        current={k.failedRuns.value}
-        previous={k.failedRuns.previous}
+        hint="Metade das conversas da fila foi assumida antes disso"
       />
     </section>
   );
 }
 
+/**
+ * Como cada assistente está indo. Gerente vê o que decide algo para ele (volume e resolução);
+ * latência, falhas e tokens são do administrador, que cuida da IA.
+ */
 function AgentsCard({ agents }: { agents: Overview["agents"] }) {
+  const { data: me } = useSession();
+  const technical = can(me?.role, "usage:view");
+  const th = "border-b px-3 py-2 font-semibold";
+
   return (
-    <ChartCard title="Agentes" description="Uso, resolução e desempenho de cada agente publicado.">
+    <ChartCard
+      title="Assistentes"
+      description={
+        technical
+          ? "Volume, resolução e desempenho técnico de cada assistente publicado."
+          : "Quantas conversas cada assistente atendeu e quantas resolveu sem a equipe."
+      }
+    >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse text-sm">
+        <table className={cn("w-full border-collapse text-sm", technical && "min-w-[720px]")}>
           <thead>
-            <tr className="text-left text-xs tracking-wide text-muted-foreground uppercase">
-              <th className="border-b py-2 pr-3 font-semibold">Agente</th>
-              <th className="border-b px-3 py-2 text-right font-semibold">Conversas</th>
-              <th className="border-b px-3 py-2 font-semibold">Resolução</th>
-              <th className="border-b px-3 py-2 text-right font-semibold">Latência p50</th>
-              <th className="border-b px-3 py-2 text-right font-semibold">Latência p95</th>
-              <th className="border-b px-3 py-2 text-right font-semibold">Falhas</th>
-              <th className="border-b py-2 pl-3 text-right font-semibold">Tokens</th>
+            <tr className="text-left text-xs text-muted-foreground">
+              <th className={cn(th, "pl-0")}>Assistente</th>
+              <th className={cn(th, "text-right")}>Conversas</th>
+              <th className={th}>Resolvidas</th>
+              {technical && (
+                <>
+                  <th className={cn(th, "text-right")}>Resposta (mediana)</th>
+                  <th className={cn(th, "text-right")}>Resposta (95%)</th>
+                  <th className={cn(th, "text-right")}>Falhas</th>
+                  <th className={cn(th, "pr-0 text-right")}>Tokens</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
             {agents.map((a) => (
               <tr key={a.id} className="border-b last:border-0">
                 <td className="py-3 pr-3">
-                  <span className="font-semibold">{a.name}</span>{" "}
-                  <span className="text-muted-foreground">{a.version}</span>
+                  <span className="flex items-center gap-2">
+                    <Tile seed={a.name} size={18} />
+                    <span>
+                      <span className="font-semibold">{a.name}</span>{" "}
+                      <span className="text-muted-foreground">{a.version}</span>
+                    </span>
+                  </span>
                 </td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatInt(a.conversations)}</td>
+                <td className="px-3 py-3 text-right">{formatInt(a.conversations)}</td>
                 <td className="px-3 py-3">
                   <span className="flex items-center gap-2">
-                    <span className="h-2 w-24 overflow-hidden rounded-full" style={fill("track")} aria-hidden="true">
+                    <span
+                      className="hidden h-2 w-24 overflow-hidden rounded-full sm:block"
+                      style={fill("track")}
+                      aria-hidden="true"
+                    >
                       <span
                         className="block h-full rounded-full"
                         style={{ ...fill("bot"), width: formatPercent(a.resolutionRate) }}
@@ -278,19 +303,23 @@ function AgentsCard({ agents }: { agents: Overview["agents"] }) {
                     <span className="tabular-nums">{formatPercent(a.resolutionRate)}</span>
                   </span>
                 </td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatMs(a.p50LatencyMs)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatMs(a.p95LatencyMs)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">
-                  {a.failures > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-warning">
-                      <CircleAlert aria-hidden="true" className="size-3.5" />
-                      {formatInt(a.failures)}
-                    </span>
-                  ) : (
-                    "0"
-                  )}
-                </td>
-                <td className="py-3 pl-3 text-right tabular-nums">{formatCompact(a.tokens)}</td>
+                {technical && (
+                  <>
+                    <td className="px-3 py-3 text-right">{formatMs(a.p50LatencyMs)}</td>
+                    <td className="px-3 py-3 text-right">{formatMs(a.p95LatencyMs)}</td>
+                    <td className="px-3 py-3 text-right">
+                      {a.failures > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-warning">
+                          <CircleAlert aria-hidden="true" className="size-3.5" />
+                          {formatInt(a.failures)}
+                        </span>
+                      ) : (
+                        "0"
+                      )}
+                    </td>
+                    <td className="py-3 pl-3 text-right">{formatCompact(a.tokens)}</td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -331,14 +360,19 @@ function UnansweredCard({ items }: { items: Overview["knowledge"]["unanswered"] 
   return (
     <ChartCard
       title="Perguntas sem resposta"
-      description="O bot não achou base e transferiu. Cada uma é uma lacuna no conhecimento."
+      description="O assessor não achou a resposta e transferiu. Cada uma é uma lacuna no conhecimento."
       action={
-        <Button asChild variant="outline" size="sm">
-          <Link href={routes.knowledge}>Adicionar conhecimento</Link>
-        </Button>
+        items.length > 0 && (
+          <Button asChild size="sm" variant="outline">
+            <Link href={routes.knowledge}>Adicionar conhecimento</Link>
+          </Button>
+        )
       }
     >
-      <ul className="flex flex-col divide-y">
+      {items.length === 0 && (
+        <p className="text-sm text-muted-foreground">Nenhuma no período. O conhecimento está dando conta.</p>
+      )}
+      <ul className="flex flex-col divide-y empty:hidden">
         {items.map((q) => (
           <li key={q.question} className="flex items-start gap-3 py-2.5 first:pt-0">
             <MessageCircleQuestion aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -358,7 +392,7 @@ function UnansweredCard({ items }: { items: Overview["knowledge"]["unanswered"] 
 
 function ChannelsCard({ channels }: { channels: Overview["channels"] }) {
   return (
-    <ChartCard title="Canais" description="Volume e erros de entrega ou de webhook.">
+    <ChartCard title="Canais" description="Conversas e mensagens que não chegaram, por canal.">
       <ul className="flex flex-col divide-y">
         {channels.map((c) => (
           <li key={c.channel} className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0">
@@ -384,8 +418,9 @@ function ChannelsCard({ channels }: { channels: Overview["channels"] }) {
 function OverviewSkeleton() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true" aria-label="Carregando painel">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
+      <Skeleton className="h-48 rounded-xl" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
           <Skeleton key={i} className="h-28 rounded-xl" />
         ))}
       </div>

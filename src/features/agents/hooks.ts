@@ -38,7 +38,7 @@ export function useCreateSpecialist() {
     mutationFn: (draft: SpecialistDraft) => agentsApi.createSpecialist(draft),
     onSuccess: (agent) => {
       void refresh();
-      toast.success(`Agente “${agent.name}” criado como rascunho.`);
+      toast.success(`Assistente “${agent.name}” criado como rascunho.`);
     },
   });
 }
@@ -62,7 +62,7 @@ export function usePublish() {
     mutationFn: agentsApi.publish,
     onSuccess: (config) => {
       queryClient.setQueryData<AgentsConfig>(agentKeys.config(), config);
-      toast.success(`Versão ${config.publishedVersion} publicada. O atendimento já usa os agentes novos.`);
+      toast.success(`Versão ${config.publishedVersion} publicada. Os clientes já são atendidos com as mudanças.`);
     },
   });
 }

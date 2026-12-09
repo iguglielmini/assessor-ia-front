@@ -13,6 +13,7 @@ import { routes } from "@/config/routes";
 import { publishStateBadge, publishStateLabels } from "../constants";
 import { useAgentsConfig } from "../hooks";
 import type { AgentsConfig, PublishState } from "../types";
+import { PublishBar } from "./publish-bar";
 import { RouterEditor } from "./router-editor";
 import { SpecialistEditor } from "./specialist-editor";
 
@@ -21,11 +22,14 @@ function EditScreen({
   title,
   description,
   state,
+  config,
   children,
 }: {
   title: string;
   description: string;
   state?: PublishState;
+  /** Com a configuração, a tela mostra a barra de publicação: salvar aqui não põe no ar sozinho. */
+  config?: AgentsConfig;
   children: React.ReactNode;
 }) {
   return (
@@ -33,7 +37,7 @@ function EditScreen({
       <Button asChild variant="ghost" size="sm" className="w-fit">
         <Link href={routes.agents}>
           <ArrowLeft aria-hidden="true" />
-          Voltar para Agentes
+          Voltar para o assessor
         </Link>
       </Button>
       <header className="flex flex-col gap-1">
@@ -44,9 +48,10 @@ function EditScreen({
           )}
         </div>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          {description} As mudanças ficam como rascunho até você colocar no ar, na tela de Agentes.
+          {description} Salvar guarda um rascunho; os clientes só veem a mudança depois que você coloca no ar.
         </p>
       </header>
+      {config && <PublishBar config={config} />}
       {children}
     </div>
   );
@@ -76,6 +81,7 @@ export function RulesScreen() {
           title="Regras de conduta"
           description="Como todos os assistentes devem se comportar com os clientes."
           state={config.router.state}
+          config={config}
         >
           <RouterEditor section="rules" router={config.router} />
         </EditScreen>
@@ -92,6 +98,7 @@ export function ReceptionScreen() {
           title="Recepção"
           description="Como a recepção escolhe o assistente e o que acontece quando o atendimento automático não resolve."
           state={config.router.state}
+          config={config}
         >
           <RouterEditor section="reception" router={config.router} />
         </EditScreen>
@@ -121,10 +128,10 @@ export function AgentScreen() {
           return (
             <EmptyState
               title="Assistente não encontrado"
-              description="Ele pode ter sido removido. Volte para a tela de Agentes."
+              description="Ele pode ter sido removido. Volte para a tela do assessor."
               action={
                 <Button asChild variant="outline">
-                  <Link href={routes.agents}>Voltar para Agentes</Link>
+                  <Link href={routes.agents}>Voltar para o assessor</Link>
                 </Button>
               }
             />
@@ -135,6 +142,7 @@ export function AgentScreen() {
             title={agent.name}
             description="O que este assistente atende, o que consulta e como age com o cliente."
             state={agent.state}
+            config={config}
           >
             {/* key: depois de salvar com outro nome, o formulário recomeça com os valores salvos. */}
             <SpecialistEditor key={agent.id} agent={agent} />

@@ -1,8 +1,10 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -23,6 +25,26 @@ export function ShellFrame({
 }) {
   const open = useUiStore((s) => s.mobileNavOpen);
   const setOpen = useUiStore((s) => s.setMobileNavOpen);
+  // Abaixo de lg o menu é uma gaveta: fechada, sai da ordem do Tab e do leitor de tela (`inert`);
+  // aberta, vira um diálogo modal (o resto da página fica inerte), fecha com Esc e devolve o foco.
+  const compact = useMediaQuery("(max-width: 1023px)");
+  const drawerOpen = compact && open;
+  const asideRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    asideRef.current?.querySelector<HTMLElement>("a[href], button:not([disabled])")?.focus();
+    const opener = openerRef.current;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      opener?.focus();
+    };
+  }, [drawerOpen, setOpen]);
 
   return (
     <div className="flex min-h-dvh">
@@ -45,6 +67,11 @@ export function ShellFrame({
 
       <aside
         id="menu-principal"
+        ref={asideRef}
+        inert={compact && !open}
+        role={drawerOpen ? "dialog" : undefined}
+        aria-modal={drawerOpen || undefined}
+        aria-label={drawerOpen ? "Menu" : undefined}
         className={cn(
           "fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-5 overflow-y-auto px-3.5 py-5 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
@@ -52,7 +79,6 @@ export function ShellFrame({
         )}
       >
         <div className="flex items-center justify-between lg:hidden">
-          <span className="sr-only">Menu</span>
           <Button
             variant="ghost"
             size="icon"
@@ -66,11 +92,12 @@ export function ShellFrame({
         {sidebar}
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col" inert={drawerOpen}>
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-card px-4 py-2 lg:hidden">
           <Button
             variant="ghost"
             size="icon"
+            ref={openerRef}
             aria-label="Abrir menu"
             aria-expanded={open}
             aria-controls="menu-principal"

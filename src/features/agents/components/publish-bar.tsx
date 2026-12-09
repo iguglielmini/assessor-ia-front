@@ -27,7 +27,8 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
   const publish = usePublish();
 
   const pending = [
-    ...(config.router.state !== "published" ? [{ name: "Recepção", state: config.router.state }] : []),
+    // A recepção e as regras de conduta são salvas juntas (o mesmo bloco).
+    ...(config.router.state !== "published" ? [{ name: "Regras e recepção", state: config.router.state }] : []),
     ...config.specialists.filter((s) => s.state !== "published").map((s) => ({ name: s.name, state: s.state })),
   ];
 
@@ -43,10 +44,8 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
       >
         {pending.length ? (
           <span className="flex-1">
-            <strong className="font-semibold">
-              {pending.length} {pending.length === 1 ? "bloco em edição" : "blocos em edição"}.
-            </strong>{" "}
-            Os clientes continuam sendo atendidos como antes até você colocar as mudanças no ar.
+            <strong className="font-semibold">Ainda não está no ar: {listNames(pending.map((p) => p.name))}.</strong> Os
+            clientes continuam sendo atendidos como antes até você colocar as mudanças no ar.
           </span>
         ) : (
           <span className="flex flex-1 items-center gap-2">
@@ -101,4 +100,9 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
       </Dialog>
     </>
   );
+}
+
+/** “A”, “A” e “B”, “A”, “B” e “C”: com aspas, nomes como “Trocas e devoluções” não se confundem. */
+function listNames(names: string[]) {
+  return new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(names.map((n) => `“${n}”`));
 }

@@ -10,7 +10,7 @@ describe("apresentação do processamento de conhecimento", () => {
     expect(stageLabel("extracting", "file", "image")).toBe("Texto lido da imagem");
     expect(stageLabel("extracting", "file", "txt")).toBe("Texto lido");
     expect(stageLabel("extracting", "text", null)).toBe("Texto preparado");
-    expect(stageLabel("embedding", "file", "pdf")).toBe("Pronto para busca");
+    expect(stageLabel("embedding", "file", "pdf")).toBe("Pronto para o assessor usar");
   });
 
   it("formata tamanhos de arquivo em bytes, KB e MB", () => {

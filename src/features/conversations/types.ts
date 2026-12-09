@@ -128,7 +128,7 @@ export type AttentionItem = z.infer<typeof attentionItemSchema>;
 export type Attention = z.infer<typeof attentionSchema>;
 
 export const handoffInputSchema = z.object({
-  reason: manualHandoffReasonSchema,
+  reason: manualHandoffReasonSchema.exclude([], { error: "Escolha o motivo da transferência." }),
   note: z.string().max(280, "Use até 280 caracteres.").optional(),
   /** "queue" = fila da empresa, "me" = quem está transferindo, ou o id de um funcionário. */
   assignTo: z.string(),

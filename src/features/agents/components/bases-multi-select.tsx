@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { routes } from "@/config/routes";
 import { useBases } from "@/features/knowledge/hooks";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tile } from "@/components/ui/tile";
 
 /**
  * Bases que o agente pode consultar. A lista vem do Conhecimento (GET /knowledge-bases).
@@ -28,7 +30,7 @@ export function BasesMultiSelect({
   value: string[];
   onChange: (value: string[]) => void;
 }) {
-  const { data: bases = [] } = useBases();
+  const { data: bases = [], isPending } = useBases();
   const selected = bases.filter((b) => value.includes(b.id));
   const toggle = (baseId: string, on: boolean) => onChange(on ? [...value, baseId] : value.filter((v) => v !== baseId));
 
@@ -40,18 +42,23 @@ export function BasesMultiSelect({
             key={b.id}
             className="inline-flex min-h-8 items-center gap-1 rounded-md bg-accent pr-0.5 pl-2.5 text-sm font-medium text-accent-foreground"
           >
+            <Tile seed={b.name} size={14} />
             {b.name}
             <button
               type="button"
               aria-label={`Remover ${b.name}`}
               onClick={() => toggle(b.id, false)}
-              className="flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               <X aria-hidden="true" className="size-3.5" />
             </button>
           </span>
         ))}
-        {!selected.length && <span className="px-1 text-sm text-muted-foreground">Nenhuma base selecionada</span>}
+        {/* Enquanto as bases carregam, um esqueleto: "nenhuma" antes da hora parece um assistente sem base. */}
+        {isPending && value.length > 0 && <Skeleton aria-label="Carregando bases" className="h-8 w-40 rounded-md" />}
+        {!isPending && !selected.length && (
+          <span className="px-1 text-sm text-muted-foreground">Nenhuma base selecionada</span>
+        )}
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>

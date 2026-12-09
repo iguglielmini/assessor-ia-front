@@ -7,7 +7,8 @@ export const CHANNELS_POLL_MS = 30_000;
 
 /** Tom do resultado de cada evento. */
 export const eventTone: Record<EventKind, BadgeVariant> = {
-  received: "success",
+  // Recebida sem resposta automática: foi para a fila e alguém está esperando. Vermelho = espera.
+  received: "danger",
   replied: "success",
   connected: "success",
   test_sent: "success",

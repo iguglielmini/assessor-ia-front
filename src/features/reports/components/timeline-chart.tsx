@@ -13,7 +13,7 @@ function niceMax(value: number) {
 }
 
 /**
- * Barras empilhadas por dia: resolvidas pelo bot (embaixo) e transferidas para humano (em cima).
+ * Barras empilhadas por dia: resolvidas pelo assessor (embaixo) e transferidas para humano (em cima).
  * Feito com elementos HTML, sem biblioteca de gráfico. Cada barra recebe foco e mostra o valor.
  */
 export function TimelineChart({ data }: { data: Overview["timeline"] }) {
@@ -49,7 +49,7 @@ export function TimelineChart({ data }: { data: Overview["timeline"] }) {
               <li
                 key={d.label}
                 tabIndex={0}
-                aria-label={`${d.label}: ${d.botResolved} resolvidas pelo bot, ${d.handedOff} transferidas, ${total} no total`}
+                aria-label={`${d.label}: ${d.botResolved} resolvidas pelo assessor, ${d.handedOff} transferidas, ${total} no total`}
                 className="group relative isolate flex h-full min-w-0 flex-1 cursor-default flex-col justify-end outline-none"
               >
                 {d.handedOff > 0 && (
@@ -88,7 +88,7 @@ export function TimelineChart({ data }: { data: Overview["timeline"] }) {
         {data.map((d, i) => (
           <span
             key={d.label}
-            className="min-w-0 flex-1 text-center text-[11px] leading-tight break-words text-muted-foreground"
+            className="min-w-0 flex-1 text-center text-xs leading-tight break-words text-muted-foreground"
           >
             {i % labelEvery === 0 ? d.label : ""}
           </span>

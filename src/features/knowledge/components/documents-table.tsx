@@ -1,5 +1,6 @@
 "use client";
 
+import { useMediaQuery } from "@/lib/use-media-query";
 import { FileImage, FileText, NotebookPen, SearchX } from "lucide-react";
 import { useEffect } from "react";
 
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { fileTypeLabels, statusBadge, statusLabels } from "../constants";
 import { useDocuments } from "../hooks";
-import { useKnowledgeUi } from "../store";
+import { COMPACT_QUERY, useKnowledgeUi } from "../store";
 import type { KnowledgeDocument } from "../types";
 import { useCompanyTimeZone } from "./use-company-timezone";
 
@@ -28,10 +29,14 @@ export function DocumentsTable() {
   // Abre o primeiro documento quando nada está selecionado (ou o selecionado sumiu do filtro).
   // Espera a lista recarregar: logo depois de enviar, o documento novo já está selecionado,
   // mas ainda não chegou na lista, e não pode ser trocado pelo primeiro.
+  // Só no layout largo, onde o detalhe fica ao lado. No celular o detalhe é uma gaveta: abrir sozinha
+  // cobriria a lista, e reabrir depois de fechada prenderia a pessoa nela.
+  const compact = useMediaQuery(COMPACT_QUERY);
   useEffect(() => {
     if (!data?.length || isFetching) return;
-    if (!selectedId || !data.some((d) => d.id === selectedId)) selectDoc(data[0].id);
-  }, [data, isFetching, selectedId, selectDoc]);
+    if (selectedId && !data.some((d) => d.id === selectedId)) selectDoc(compact ? null : data[0].id);
+    else if (!selectedId && !compact) selectDoc(data[0].id);
+  }, [data, isFetching, selectedId, selectDoc, compact]);
 
   if (isPending) {
     return (
@@ -59,7 +64,7 @@ export function DocumentsTable() {
       <EmptyState
         icon={SearchX}
         title="Nenhum documento nesta base"
-        description="Envie um arquivo ou escreva uma explicação. Os agentes só respondem com base no que estiver aqui."
+        description="Envie um arquivo ou escreva uma explicação. O assessor só responde com base no que estiver aqui."
         action={
           <Can permission="knowledge:manage">
             <Button variant="outline" onClick={() => openAdd("file")}>
@@ -76,7 +81,7 @@ export function DocumentsTable() {
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">Documentos. Selecione um para ver os detalhes.</caption>
         <thead>
-          <tr className="bg-secondary/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
+          <tr className="bg-secondary/60 text-left text-xs text-muted-foreground">
             <th className="px-4 py-3 font-semibold">Documento</th>
             <th className="hidden px-3 py-3 font-semibold sm:table-cell">Validade</th>
             <th className="px-3 py-3 font-semibold">Situação</th>
@@ -110,7 +115,7 @@ function Row({ doc, selected, onSelect }: { doc: KnowledgeDocument; selected: bo
           type="button"
           onClick={onSelect}
           aria-current={selected ? "true" : undefined}
-          className="flex w-full cursor-pointer items-start gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span className="flex min-w-0 flex-col gap-0.5">
@@ -119,6 +124,13 @@ function Row({ doc, selected, onSelect }: { doc: KnowledgeDocument; selected: bo
               {doc.baseName} · {doc.origin === "text" ? "texto" : fileTypeLabels[doc.fileType ?? "pdf"]} · v
               {doc.version}
             </span>
+            {/* No celular a coluna Validade some; a validade vem como uma linha a mais, só quando existe. */}
+            {(doc.validFrom || doc.validUntil) && (
+              <span className="text-xs text-muted-foreground sm:hidden">
+                {doc.validFrom ? `De ${formatZoned(doc.validFrom, timeZone)}` : "Desde já"}
+                {doc.validUntil ? ` até ${formatZoned(doc.validUntil, timeZone)}` : ", sem prazo"}
+              </span>
+            )}
           </span>
         </button>
       </td>
@@ -136,6 +148,10 @@ function Row({ doc, selected, onSelect }: { doc: KnowledgeDocument; selected: bo
       <td className="px-3 py-3">
         <span className="flex flex-col items-start gap-1.5">
           <Badge variant={statusBadge[doc.status]}>{statusLabels[doc.status]}</Badge>
+          {/* O porquê já na lista: dá para decidir o que fazer sem abrir cada documento. */}
+          {doc.status === "error" && doc.errorMessage && (
+            <span className="max-w-48 text-xs leading-snug text-danger">{doc.errorMessage.split(".")[0]}</span>
+          )}
           {doc.status === "processing" && doc.progress !== null && (
             <span
               role="progressbar"

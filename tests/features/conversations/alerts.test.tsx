@@ -212,7 +212,7 @@ describe("menu de avisos", () => {
     const { unmount } = render(ui);
 
     // Sem suporte (jsdom puro): a opção aparece desligada.
-    await user.click(screen.getByRole("button", { name: "Avisos" }));
+    await user.click(screen.getByRole("button", { name: /^Avisos/ }));
     expect(screen.getByRole("menuitemcheckbox", { name: /não disponível aqui/ })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -226,7 +226,7 @@ describe("menu de avisos", () => {
     render(ui);
     FakeNotification.permission = "default";
     FakeNotification.requestPermission.mockResolvedValueOnce("granted");
-    await user.click(screen.getByRole("button", { name: "Avisos" }));
+    await user.click(screen.getByRole("button", { name: /^Avisos/ }));
     await user.click(screen.getByRole("menuitemcheckbox", { name: "Notificação do navegador" }));
     await waitFor(() => expect(useAlertsPrefs.getState().desktop).toBe(true));
     expect(await screen.findByText(/você recebe um aviso do sistema/)).toBeInTheDocument();

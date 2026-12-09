@@ -6,14 +6,18 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-busy:disabled:opacity-80 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-70 aria-busy:disabled:opacity-85 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // Desabilitado vira cinza legível (não um cobalto lavado), mas o carregando mantém a cor.
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary/90 disabled:not-aria-busy:bg-muted disabled:not-aria-busy:text-muted-foreground disabled:not-aria-busy:opacity-100",
         destructive: "bg-destructive text-white hover:bg-destructive/90",
         outline: "border border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground",
         "outline-primary": "border border-primary bg-card text-primary hover:bg-accent",
+        /** Ação que desfaz algo (desconectar, desativar): vermelha, mas sem o peso do botão cheio. */
+        "outline-destructive": "border border-danger/40 bg-card text-danger hover:bg-danger-soft",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",

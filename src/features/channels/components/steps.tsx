@@ -45,7 +45,13 @@ export function Step({
         <p className={cn("text-sm font-semibold", state === "todo" && "text-muted-foreground")}>
           {title}
           <span className="sr-only">
-            {state === "done" ? " (concluído)" : state === "todo" ? " (a fazer)" : " (passo atual)"}
+            {state === "done"
+              ? " (concluído)"
+              : state === "todo"
+                ? " (a fazer)"
+                : state === "open"
+                  ? " (orientação)"
+                  : " (passo atual)"}
           </span>
         </p>
         {state === "open" && <div className="text-sm leading-relaxed">{summary}</div>}

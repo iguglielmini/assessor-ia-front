@@ -66,20 +66,42 @@ describe("rotas da API simulada", () => {
     }
   });
 
-  it("ao assumir, apresenta quem atende; ao devolver, o bot volta se apresentando", async () => {
+  it("ao assumir, nada vai ao cliente em nome de quem assume; ao devolver, o bot volta se apresentando", async () => {
     await loginAs("carlos");
     type Detail = { messages: { author: string; text: string; authorName: string | null }[] };
     const taken = (await post("/conversations/c_larissa/take-over")) as Detail;
-    expect(taken.messages.at(-1)).toMatchObject({
-      author: "agent",
-      authorName: "Carlos Nunes",
-      text: "Oi! Aqui é Carlos, da equipe de atendimento. A partir de agora eu sigo com você por aqui.",
-    });
+    expect(taken.messages.at(-1)).toMatchObject({ author: "system", text: "Carlos Nunes assumiu a conversa" });
+    expect(taken.messages.some((m) => m.author === "agent" && /Aqui é Carlos/.test(m.text))).toBe(false);
     const back = (await post("/conversations/c_larissa/return-to-bot")) as Detail;
     expect(back.messages.at(-1)).toMatchObject({
       author: "bot",
       text: "Opa, Bidu de volta por aqui! Vamos lá: no que mais posso te ajudar?",
     });
+  });
+
+  it("quem está atendendo pode passar a conversa para a fila; quem não está, não", async () => {
+    await loginAs("carlos");
+    type Detail = { mode: string; assignee: { id: string } | null };
+    // O teste anterior devolveu a Larissa ao bot: Carlos a transfere para si e depois passa para a fila.
+    await post("/conversations/c_larissa/handoff", {
+      reason: "other",
+      note: "",
+      assignTo: "me",
+      notifyCustomer: false,
+    });
+    const passed = (await mockRequest({
+      method: "POST",
+      path: "/conversations/c_larissa/handoff",
+      body: { reason: "other", note: "", assignTo: "queue", notifyCustomer: false },
+    })) as Detail;
+    expect(passed).toMatchObject({ mode: "queue", assignee: null });
+    await expect(
+      mockRequest({
+        method: "POST",
+        path: "/conversations/c_larissa/handoff",
+        body: { reason: "other", note: "", assignTo: "queue", notifyCustomer: false },
+      }),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it("rotas de canais, IA e equipe com valores padrão", async () => {

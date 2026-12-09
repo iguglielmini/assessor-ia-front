@@ -13,7 +13,7 @@ describe("telas de edição dos agentes", () => {
   it("edita as regras de conduta e desliga a revisão", async () => {
     const { user } = await renderApp(<RulesPage />, { as: "marina" });
     expect(await screen.findByRole("heading", { name: "Regras de conduta", level: 1 })).toBeInTheDocument();
-    const save = screen.getByRole("button", { name: "Salvar" });
+    const save = screen.getByRole("button", { name: "Salvar rascunho" });
     expect(save).toBeDisabled();
 
     const review = screen.getByRole("checkbox", { name: /Revisar cada resposta/ });
@@ -31,9 +31,9 @@ describe("telas de edição dos agentes", () => {
     await user.type(rules, "Nunca prometa desconto.");
     await user.click(review);
     await user.click(save);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar rascunho" })).toBeDisabled());
     expect(screen.getByRole("checkbox", { name: /Revisar cada resposta/ })).not.toBeChecked();
-    expect(screen.getByRole("link", { name: "Voltar para Agentes" })).toHaveAttribute("href", "/agentes");
+    expect(screen.getByRole("link", { name: "Voltar para o assessor" })).toHaveAttribute("href", "/agentes");
   });
 
   it("edita a recepção e o que fazer quando não entende", async () => {
@@ -43,8 +43,8 @@ describe("telas de edição dos agentes", () => {
 
     await user.click(screen.getByRole("radio", { name: "Passar direto para a equipe" }));
     await user.click(screen.getByRole("checkbox", { name: /Der um erro/ }));
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled());
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar rascunho" })).toBeDisabled());
     expect(screen.getByRole("radio", { name: "Passar direto para a equipe" })).toBeChecked();
   });
 
@@ -98,8 +98,8 @@ describe("telas de edição dos agentes", () => {
     expect(name).toHaveValue("Vendas");
 
     await user.click(screen.getByRole("checkbox", { name: "Atendendo" }));
-    await user.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled());
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar rascunho" })).toBeDisabled());
   });
 
   it("mostra quando o assistente não existe", async () => {
