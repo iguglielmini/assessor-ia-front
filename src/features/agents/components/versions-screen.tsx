@@ -58,7 +58,10 @@ export function VersionsScreen() {
         <Skeleton className="h-72 rounded-xl" aria-busy="true" />
       ) : versions.isError ? (
         <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border bg-card p-5 text-sm">
-          Não foi possível carregar o histórico.
+          <span>
+            Não foi possível carregar o histórico.{" "}
+            <span className="text-muted-foreground">{errorMessage(versions.error)}</span>
+          </span>
           <Button variant="outline" size="sm" onClick={() => versions.refetch()}>
             Tentar de novo
           </Button>
