@@ -8,7 +8,7 @@ web
 
 ## Users
 
-- **Administrador** — dono da empresa cliente ou da plataforma (ex.: `italo.guglielmini@gmail.com` no mock). Acesso total: canais, IA (custo/provedores/modelos), equipe (inclusive outros administradores), configurações.
+- **Administrador** — dono da empresa cliente ou da plataforma (ex.: `admin@assessoria.example` no mock). Acesso total: canais, IA (custo/provedores/modelos), equipe (inclusive outros administradores), configurações.
 - **Gerente** — dona/gestora da empresa cliente. Gerencia equipe (exceto administradores), agentes (inclusive publicar), conhecimento, todas as conversas (e as distribui). Sem acesso a canais, IA ou configurações.
 - **Funcionário (atendente)** — trabalha a fila de atendimento e as conversas que assumiu; consulta (não altera) a base de conhecimento. Sem acesso a conhecimento (edição), agentes, equipe, canais ou IA.
 

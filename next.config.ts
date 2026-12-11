@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from "next/constants";
+
+import { assertMockAllowed, securityHeaders } from "./src/config/security";
 
 /**
  * O navegador sempre chama /api/* no mesmo domínio do front.
@@ -8,7 +11,7 @@ import type { NextConfig } from "next";
 const apiUrl = process.env.API_URL ?? "http://localhost:8000";
 const useMock = process.env.NEXT_PUBLIC_API_MOCK === "true";
 
-const nextConfig: NextConfig = {
+const baseConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -37,4 +40,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function nextConfig(phase: string): NextConfig {
+  const production = phase === PHASE_PRODUCTION_BUILD || phase === PHASE_PRODUCTION_SERVER;
+  assertMockAllowed(process.env, production);
+  const dev = phase === PHASE_DEVELOPMENT_SERVER;
+  return {
+    ...baseConfig,
+    async headers() {
+      return [{ source: "/:path*", headers: securityHeaders(dev) }];
+    },
+  };
+}

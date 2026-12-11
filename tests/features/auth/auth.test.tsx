@@ -40,6 +40,16 @@ describe("login", () => {
     expect(screen.getByText(/redefinir a sua senha na tela Equipe/)).toBeInTheDocument();
   });
 
+  it("depois de muitas senhas erradas, mostra quanto tempo esperar", async () => {
+    const { user } = await renderApp(<LoginPage />);
+    for (let i = 0; i < 5; i++) {
+      await signIn(user, "bloqueio@auroracalcados.com.br", "errada");
+      expect(await screen.findByText(/E-mail ou senha incorretos/)).toBeInTheDocument();
+    }
+    await signIn(user, "bloqueio@auroracalcados.com.br", "errada");
+    expect(await screen.findByText(/Muitas tentativas de entrar. Tente de novo em 1 minuto/)).toBeInTheDocument();
+  });
+
   it("leva cada perfil para a sua tela e respeita o next interno", async () => {
     navigation.setPath("/login?next=%2Fconhecimento");
     const { user } = await renderApp(<LoginPage />);

@@ -126,6 +126,11 @@ function pushTakeOver(conversation: ConversationDetail, person: { id: string; na
   });
 }
 
+/** Limite de tentativas de login, como no FastAPI (decisão 0020): 5 erros no mesmo e-mail bloqueiam. */
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCK_MS = 60_000;
+const loginFailures = new Map<string, { count: number; lockedUntil: number }>();
+
 const clone = <T>(value: T): T => structuredClone(value);
 const summary = ({ messages: _m, contactHandle: _h, ...rest }: ConversationDetail) => rest;
 
@@ -136,14 +141,28 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
   // ---------- auth ----------
   if (route === "POST /auth/login") {
     const { email, password } = body as { email: string; password: string };
-    const user = mockUsers.find((u) => u.email === email.toLowerCase() && u.password === password);
-    if (!user) throw new ApiError(401, { code: "invalid_credentials", message: "E-mail ou senha incorretos." });
+    const key = email.trim().toLowerCase();
+    const attempts = loginFailures.get(key);
+    if (attempts && attempts.lockedUntil > Date.now()) {
+      throw new ApiError(429, {
+        code: "too_many_login_attempts",
+        message: "Muitas tentativas de entrar. Tente de novo em 1 minuto.",
+        details: { retryAfter: Math.ceil((attempts.lockedUntil - Date.now()) / 1000) },
+      });
+    }
+    const user = mockUsers.find((u) => u.email === key && u.password === password);
+    if (!user) {
+      const count = (attempts?.count ?? 0) + 1;
+      loginFailures.set(key, { count, lockedUntil: count >= LOGIN_MAX_FAILURES ? Date.now() + LOGIN_LOCK_MS : 0 });
+      throw new ApiError(401, { code: "invalid_credentials", message: "E-mail ou senha incorretos." });
+    }
     if (!user.active) {
       throw new ApiError(403, {
         code: "account_disabled",
         message: "Seu acesso foi desativado. Fale com o administrador da sua empresa.",
       });
     }
+    loginFailures.delete(key);
     user.lastLoginAt = new Date().toISOString();
     sessionStorage.setItem(SESSION_KEY, user.id);
     return publicUser(user);

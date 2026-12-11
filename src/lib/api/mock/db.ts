@@ -30,7 +30,7 @@ export const mockUsers: MockUser[] = [
   user({
     id: "u_italo",
     name: "Ítalo Guglielmini",
-    email: "italo.guglielmini@gmail.com",
+    email: "admin@assessoria.example",
     password: "demoAdmin",
     role: "admin",
     mustChangePassword: false,

@@ -43,7 +43,7 @@ export function LoginForm() {
   const loginError =
     login.error instanceof ApiError && login.error.status === 401
       ? "E-mail ou senha incorretos. Confira os dados e tente de novo."
-      : login.error instanceof ApiError && login.error.status === 403
+      : login.error instanceof ApiError && (login.error.status === 403 || login.error.status === 429)
         ? errorMessage(login.error)
         : login.error
           ? "Não foi possível entrar agora. Tente de novo em instantes."
@@ -123,7 +123,7 @@ export function LoginForm() {
 
       {env.apiMock && (
         <p className="rounded-lg bg-secondary p-3 text-xs leading-relaxed text-secondary-foreground">
-          <strong>Modo simulado.</strong> Administrador: italo.guglielmini@gmail.com com a senha <code>demoAdmin</code>.
+          <strong>Modo simulado.</strong> Administrador: admin@assessoria.example com a senha <code>demoAdmin</code>.
           Senha <code>demo</code> para marina@ ou bianca@ (gerentes) e carlos@ (funcionário), todos com
           @auroracalcados.com.br. Para ver o primeiro acesso, entre como diego@ com a senha provisória{" "}
           <code>vemo-4827-tasu</code>.
