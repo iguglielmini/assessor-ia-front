@@ -222,6 +222,10 @@ preço e cardápio, que é o caso comum. Fotos HEIC do iPhone não são aceitas 
 
 `src/features/agents`, em `/agentes`, para o administrador (`agents:manage`).
 
+O fluxo de criar, editar, colocar no ar e as versões está documentado com fluxograma no backend, em
+[`docs/fluxos/agentes.md`](https://github.com/iguglielmini/assessor-ia-back/blob/main/docs/fluxos/agentes.md),
+junto com o que falta (excluir assistente, descartar rascunho, histórico e restaurar).
+
 ```
 mensagem do cliente
       │
