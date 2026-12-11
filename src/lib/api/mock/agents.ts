@@ -11,6 +11,7 @@ import {
   MAX_ALWAYS_HUMAN_LENGTH,
   RULE_MATCH_PREFIX,
   type AgentsConfig,
+  type AgentsVersion,
   type PublishState,
   type RouterConfig,
   type Specialist,
@@ -18,6 +19,8 @@ import {
   type TestMessage,
   type TestReply,
   type TestVersion,
+  type VersionChanges,
+  type VersionSummary,
 } from "@/features/agents/types";
 
 import { ApiError } from "../errors";
@@ -25,7 +28,17 @@ import { mockCompany } from "./db";
 import { listBases, listDocuments } from "./knowledge";
 import { getChatSettings } from "./settings";
 
-type SpecialistRecord = { id: string; draft: SpecialistDraft; published: SpecialistDraft | null; updatedAt: string };
+/**
+ * `published`: como o assistente está na versão no ar (null se nunca foi). `removedAt`: excluído, mas
+ * ainda no ar; sai na próxima publicação.
+ */
+type SpecialistRecord = {
+  id: string;
+  draft: SpecialistDraft;
+  published: SpecialistDraft | null;
+  removedAt: string | null;
+  updatedAt: string;
+};
 
 const iso = (ms: number) => new Date(ms).toISOString();
 let seq = 300;
@@ -70,6 +83,7 @@ const specialists: SpecialistRecord[] = [
     id: "a_vendas",
     draft: structuredClone(vendas),
     published: structuredClone(vendas),
+    removedAt: null,
     updatedAt: iso(Date.now() - 86_400_000 * 4),
   },
   {
@@ -77,6 +91,7 @@ const specialists: SpecialistRecord[] = [
     // Rascunho com instruções novas, ainda não publicadas.
     draft: { ...structuredClone(trocas), instructions: `${trocas.instructions} Seja acolhedor quando houver defeito.` },
     published: structuredClone(trocas),
+    removedAt: null,
     updatedAt: iso(Date.now() - 3_600_000),
   },
   {
@@ -92,17 +107,51 @@ const specialists: SpecialistRecord[] = [
       active: true,
     },
     published: null,
+    removedAt: null,
     updatedAt: iso(Date.now() - 1_800_000),
   },
 ];
 
-let publishedVersion = 3;
-let publishedAt: string | null = iso(Date.now() - 86_400_000 * 4);
-let publishedBy: string | null = "Marina Souza";
+/**
+ * Publicações, da mais antiga para a mais nova, como o backend guarda: cada uma é uma cópia inteira
+ * da Recepção e dos assistentes que estavam no ar. A última é a que está no ar.
+ */
+const publications: AgentsVersion[] = [
+  {
+    version: 1,
+    publishedAt: iso(Date.now() - 86_400_000 * 20),
+    publishedBy: "Ítalo Guglielmini",
+    router: { ...structuredClone(routerDraft), reviewAnswers: false },
+    specialists: [{ id: "a_vendas", ...structuredClone(vendas) }],
+  },
+  {
+    version: 2,
+    publishedAt: iso(Date.now() - 86_400_000 * 12),
+    publishedBy: "Marina Souza",
+    router: { ...structuredClone(routerDraft), reviewAnswers: false },
+    specialists: [
+      { id: "a_vendas", ...structuredClone(vendas) },
+      { id: "a_trocas", ...structuredClone(trocas), examples: trocas.examples.slice(0, 2) },
+    ],
+  },
+  {
+    version: 3,
+    publishedAt: iso(Date.now() - 86_400_000 * 4),
+    publishedBy: "Marina Souza",
+    router: structuredClone(routerDraft),
+    specialists: [
+      { id: "a_vendas", ...structuredClone(vendas) },
+      { id: "a_trocas", ...structuredClone(trocas) },
+    ],
+  },
+];
+
+const latest = () => publications.at(-1) ?? null;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function stateOf(draft: unknown, published: unknown | null): PublishState {
+function stateOf(draft: unknown, published: unknown | null, removed = false): PublishState {
+  if (removed) return "removed";
   if (published === null) return "new";
   return same(draft, published) ? "published" : "changed";
 }
@@ -111,7 +160,7 @@ function toSpecialist(rec: SpecialistRecord): Specialist {
   return {
     id: rec.id,
     ...structuredClone(rec.draft),
-    state: stateOf(rec.draft, rec.published),
+    state: stateOf(rec.draft, rec.published, !!rec.removedAt),
     updatedAt: rec.updatedAt,
   };
 }
@@ -122,9 +171,9 @@ export function getConfig(): AgentsConfig {
   return {
     router: { ...structuredClone(router.draft), state: routerState },
     specialists: list,
-    publishedVersion,
-    publishedAt,
-    publishedBy,
+    publishedVersion: latest()?.version ?? 0,
+    publishedAt: latest()?.publishedAt ?? null,
+    publishedBy: latest()?.publishedBy ?? null,
     pendingChanges: list.filter((s) => s.state !== "published").length + (routerState === "published" ? 0 : 1),
   };
 }
@@ -165,15 +214,28 @@ export function saveRouter(input: RouterConfig) {
   return getConfig();
 }
 
-export function createSpecialist(draft: SpecialistDraft) {
-  checkBases(draft.baseIds);
-  if (specialists.some((s) => s.draft.name.toLowerCase() === draft.name.trim().toLowerCase())) {
+/** Nome repetido entre os assistentes que continuam. Os que vão sair não contam, como no backend. */
+function checkUniqueName(name: string, exceptId?: string) {
+  const key = name.trim().toLowerCase();
+  if (specialists.some((s) => s.id !== exceptId && !s.removedAt && s.draft.name.toLowerCase() === key)) {
     throw new ApiError(409, { code: "agent_exists", message: "Já existe um agente com esse nome." });
   }
+}
+
+function findSpecialist(id: string) {
+  const rec = specialists.find((s) => s.id === id);
+  if (!rec) throw new ApiError(404, { code: "agent_not_found", message: "Agente não encontrado." });
+  return rec;
+}
+
+export function createSpecialist(draft: SpecialistDraft) {
+  checkBases(draft.baseIds);
+  checkUniqueName(draft.name);
   const rec: SpecialistRecord = {
     id: `a_${++seq}`,
     draft: structuredClone(draft),
     published: null,
+    removedAt: null,
     updatedAt: iso(Date.now()),
   };
   specialists.push(rec);
@@ -181,8 +243,13 @@ export function createSpecialist(draft: SpecialistDraft) {
 }
 
 export function saveSpecialist(id: string, draft: SpecialistDraft) {
-  const rec = specialists.find((s) => s.id === id);
-  if (!rec) throw new ApiError(404, { code: "agent_not_found", message: "Agente não encontrado." });
+  const rec = findSpecialist(id);
+  if (rec.removedAt) {
+    throw new ApiError(409, {
+      code: "agent_removed",
+      message: "Este agente está marcado para remoção. Desfaça a remoção antes de editar.",
+    });
+  }
   checkBases(draft.baseIds);
   rec.draft = structuredClone(draft);
   rec.updatedAt = iso(Date.now());
@@ -190,17 +257,127 @@ export function saveSpecialist(id: string, draft: SpecialistDraft) {
 }
 
 export function publish(userName: string) {
-  if (!specialists.some((s) => s.draft.active)) {
+  const staying = specialists.filter((s) => !s.removedAt);
+  if (!staying.some((s) => s.draft.active)) {
     throw new ApiError(422, {
       code: "no_active_agents",
       message: "Deixe pelo menos um agente ativo antes de publicar.",
     });
   }
   router.published = structuredClone(router.draft);
-  for (const s of specialists) s.published = structuredClone(s.draft);
-  publishedVersion += 1;
-  publishedAt = iso(Date.now());
-  publishedBy = userName;
+  for (const s of staying) s.published = structuredClone(s.draft);
+  // Os excluídos saem do atendimento agora.
+  specialists.splice(0, specialists.length, ...staying);
+  publications.push({
+    version: (latest()?.version ?? 0) + 1,
+    publishedAt: iso(Date.now()),
+    publishedBy: userName,
+    router: structuredClone(router.draft),
+    specialists: staying.map((s) => ({ id: s.id, ...structuredClone(s.draft) })),
+  });
+  return getConfig();
+}
+
+// ---------- excluir, descartar e versões (decisão 0022 do backend) ----------
+
+export function removeSpecialist(id: string) {
+  const rec = findSpecialist(id);
+  const remaining = specialists.filter((s) => s.id !== id && !s.removedAt);
+  if (rec.draft.active && !remaining.some((s) => s.draft.active)) {
+    throw new ApiError(422, {
+      code: "last_active_agent",
+      message: "Este é o único agente ativo. Ative ou crie outro antes de excluir este.",
+    });
+  }
+  // Nunca foi ao ar: some na hora. No ar: fica marcado e sai na próxima publicação.
+  if (rec.published === null) specialists.splice(specialists.indexOf(rec), 1);
+  else rec.removedAt ??= iso(Date.now());
+  return getConfig();
+}
+
+export function keepSpecialist(id: string) {
+  const rec = findSpecialist(id);
+  if (rec.removedAt) {
+    checkUniqueName(rec.draft.name, id);
+    rec.removedAt = null;
+  }
+  return getConfig();
+}
+
+function withoutId({ id, ...draft }: AgentsVersion["specialists"][number]): SpecialistDraft {
+  void id;
+  return structuredClone(draft);
+}
+
+/** O rascunho passa a ser igual a uma publicação. */
+function loadIntoDraft(publication: AgentsVersion) {
+  const live = latest();
+  router.draft = structuredClone(publication.router);
+  const ids = new Set(publication.specialists.map((s) => s.id));
+  for (const { id, ...draft } of publication.specialists) {
+    const rec = specialists.find((s) => s.id === id);
+    if (rec) {
+      rec.draft = structuredClone(draft);
+      rec.removedAt = null;
+      rec.updatedAt = iso(Date.now());
+    } else {
+      // Já tinha saído: volta com o mesmo id.
+      const published = live?.specialists.find((s) => s.id === id);
+      specialists.push({
+        id,
+        draft: structuredClone(draft),
+        published: published ? withoutId(published) : null,
+        removedAt: null,
+        updatedAt: iso(Date.now()),
+      });
+    }
+  }
+  // Os que não estão na publicação: os que estão no ar ficam para sair, os outros somem.
+  for (const rec of [...specialists]) {
+    if (ids.has(rec.id)) continue;
+    if (rec.published === null) specialists.splice(specialists.indexOf(rec), 1);
+    else rec.removedAt ??= iso(Date.now());
+  }
+}
+
+export function discardChanges() {
+  const live = latest();
+  if (!live) throw new ApiError(409, { code: "not_published", message: "Ainda não há versão no ar para voltar." });
+  loadIntoDraft(live);
+  return getConfig();
+}
+
+function changesBetween(before: AgentsVersion | null, after: AgentsVersion): VersionChanges {
+  const old = new Map((before?.specialists ?? []).map((s) => [s.id, s]));
+  const now = new Map(after.specialists.map((s) => [s.id, s]));
+  return {
+    added: after.specialists.filter((s) => !old.has(s.id)).map((s) => s.name),
+    changed: after.specialists.filter((s) => old.has(s.id) && !same(old.get(s.id), s)).map((s) => s.name),
+    removed: (before?.specialists ?? []).filter((s) => !now.has(s.id)).map((s) => s.name),
+    routerChanged: !before || !same(before.router, after.router),
+  };
+}
+
+export function listVersions(): VersionSummary[] {
+  return publications
+    .map((p, i) => ({
+      version: p.version,
+      publishedAt: p.publishedAt,
+      publishedBy: p.publishedBy,
+      changes: changesBetween(publications[i - 1] ?? null, p),
+      current: i === publications.length - 1,
+    }))
+    .reverse();
+}
+
+export function getVersion(version: number): AgentsVersion {
+  const found = publications.find((p) => p.version === version);
+  if (!found) throw new ApiError(404, { code: "version_not_found", message: "Versão não encontrada." });
+  return structuredClone(found);
+}
+
+export function restoreVersion(version: number) {
+  loadIntoDraft(getVersion(version));
   return getConfig();
 }
 
@@ -348,6 +525,8 @@ export function runTest(args: { version: TestVersion; history: TestMessage[]; te
   const cfg = args.version === "published" ? router.published : router.draft;
   if (!cfg) throw new ApiError(409, { code: "not_published", message: "Ainda não há versão publicada." });
   const team = specialists
+    // No rascunho, os excluídos já não atendem; na versão no ar, ainda atendem.
+    .filter((s) => args.version === "published" || !s.removedAt)
     .map((s) => ({ id: s.id, agent: args.version === "published" ? s.published : s.draft }))
     .filter((s): s is { id: string; agent: SpecialistDraft } => !!s.agent && s.agent.active);
 

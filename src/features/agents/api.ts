@@ -1,10 +1,14 @@
 import { api } from "@/lib/api/client";
 
+import { z } from "zod";
+
 import {
   agentsConfigSchema,
+  agentsVersionSchema,
   specialistSchema,
   suggestionSchema,
   testReplySchema,
+  versionSummarySchema,
   type RouterConfig,
   type SpecialistDraft,
   type TestMessage,
@@ -25,6 +29,27 @@ export const agentsApi = {
   /** A IA sugere os assuntos e as perguntas de exemplo a partir dos documentos das bases. */
   suggest: (input: { name: string; baseIds: string[] }) =>
     api.post("/agents/suggest", input, { schema: suggestionSchema }),
+
+  /**
+   * Exclui um assistente. Se nunca foi ao ar, some na hora; se está no ar, fica marcado e sai do
+   * atendimento na próxima publicação.
+   */
+  removeSpecialist: (id: string) => api.delete(`/agents/specialists/${id}`, { schema: agentsConfigSchema }),
+
+  /** Desfaz a exclusão de um assistente que ainda está no ar. */
+  keepSpecialist: (id: string) => api.post(`/agents/specialists/${id}/keep`, undefined, { schema: agentsConfigSchema }),
+
+  /** Descarta o rascunho: tudo volta a ser igual ao que está no ar. */
+  discard: () => api.post("/agents/discard", undefined, { schema: agentsConfigSchema }),
+
+  /** Versões publicadas, da mais nova para a mais antiga. */
+  versions: () => api.get("/agents/versions", { schema: z.array(versionSummarySchema) }),
+
+  version: (version: number) => api.get(`/agents/versions/${version}`, { schema: agentsVersionSchema }),
+
+  /** Carrega uma versão no rascunho. Só vale no atendimento depois de colocar no ar. */
+  restore: (version: number) =>
+    api.post(`/agents/versions/${version}/restore`, undefined, { schema: agentsConfigSchema }),
 
   /** Publica roteador e especialistas juntos, numa nova versão do conjunto. */
   publish: () => api.post("/agents/publish", undefined, { schema: agentsConfigSchema }),

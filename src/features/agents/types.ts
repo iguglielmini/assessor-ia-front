@@ -8,8 +8,11 @@ import { z } from "zod";
  * Tudo é editado como rascunho e publicado junto, numa versão do conjunto.
  */
 
-/** Situação de um item em relação à versão publicada. */
-export const publishStateSchema = z.enum(["new", "changed", "published"]);
+/**
+ * Situação de um item em relação à versão publicada. "removed": assistente que está no ar e foi
+ * excluído; ele continua atendendo até a próxima publicação.
+ */
+export const publishStateSchema = z.enum(["new", "changed", "published", "removed"]);
 
 /** Limites das regras de encaminhamento (os mesmos do backend). */
 export const MAX_ALWAYS_HUMAN = 10;
@@ -84,6 +87,34 @@ export const agentsConfigSchema = z.object({
   pendingChanges: z.number(),
 });
 
+// ---------- versões publicadas ----------
+
+/** O que uma versão mudou em relação à anterior, pelos nomes dos assistentes. */
+export const versionChangesSchema = z.object({
+  added: z.array(z.string()),
+  changed: z.array(z.string()),
+  removed: z.array(z.string()),
+  routerChanged: z.boolean(),
+});
+
+export const versionSummarySchema = z.object({
+  version: z.number().int(),
+  publishedAt: z.iso.datetime(),
+  publishedBy: z.string(),
+  changes: versionChangesSchema,
+  /** É a versão que está no ar agora. */
+  current: z.boolean(),
+});
+
+/** Uma publicação inteira: a Recepção e os assistentes como estavam no ar naquela versão. */
+export const agentsVersionSchema = z.object({
+  version: z.number().int(),
+  publishedAt: z.iso.datetime(),
+  publishedBy: z.string(),
+  router: routerConfigSchema,
+  specialists: z.array(specialistDraftSchema.extend({ id: z.string() })),
+});
+
 // ---------- simulador ----------
 
 export const testMessageSchema = z.object({
@@ -126,6 +157,9 @@ export type RouterConfig = z.infer<typeof routerConfigSchema>;
 export type SpecialistDraft = z.infer<typeof specialistDraftSchema>;
 export type Specialist = z.infer<typeof specialistSchema>;
 export type AgentsConfig = z.infer<typeof agentsConfigSchema>;
+export type VersionChanges = z.infer<typeof versionChangesSchema>;
+export type VersionSummary = z.infer<typeof versionSummarySchema>;
+export type AgentsVersion = z.infer<typeof agentsVersionSchema>;
 export type TestMessage = z.infer<typeof testMessageSchema>;
 export type TestReply = z.infer<typeof testReplySchema>;
 export type TestVersion = "draft" | "published";

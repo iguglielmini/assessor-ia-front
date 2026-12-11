@@ -25,3 +25,12 @@ export function waitingText(prefix: string, iso: string, now = Date.now()) {
 export function formatCurrency(value: number, currency = "BRL") {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(value);
 }
+
+/** "11/12/2026 às 14:21", no fuso da empresa. Para registros como o histórico de versões. */
+export function formatDateTime(iso: string, timeZone = DEFAULT_TIMEZONE) {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone }).format(
+    date,
+  );
+  return `${day} às ${formatTime(iso, timeZone)}`;
+}

@@ -10,6 +10,7 @@ export const routes = {
   agentRules: "/agentes/regras",
   agentReception: "/agentes/recepcao",
   agentNew: "/agentes/novo",
+  agentVersions: "/agentes/versoes",
   channels: "/canais",
   team: "/equipe",
   ai: "/ia",
