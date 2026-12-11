@@ -16,7 +16,7 @@ describe("API simulada segue as regras do backend", () => {
   });
 
   it("devolve o usuário com a empresa e o perfil", async () => {
-    const user = (await login("italo.guglielmini@gmail.com", "demoAdmin")) as {
+    const user = (await login("admin@assessoria.example", "demoAdmin")) as {
       role: string;
       company: { name: string };
     };

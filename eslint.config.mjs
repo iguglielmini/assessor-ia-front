@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "coverage/**",
+    // Scripts de terceiros da skill do Impeccable (minificados), fora do código do projeto.
+    ".claude/**",
   ]),
 ]);
 

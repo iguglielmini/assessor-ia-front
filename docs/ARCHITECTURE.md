@@ -91,7 +91,7 @@ depois da primeira mutation.
 5. **Permissões.** `lib/permissions.ts` mapeia perfil para permissões. No front elas só escondem menus e botões (`<Can>`, `RequirePermission`). O backend checa a mesma permissão em cada rota.
 6. **Logout.** Limpa o cache do TanStack Query e as stores de tela.
 
-O **Administrador** é o dono da plataforma (no mock, `italo.guglielmini@gmail.com`). A dona da
+O **Administrador** é o dono da plataforma (no mock, `admin@assessoria.example`). A dona da
 empresa cliente entra como **Gerente**. Telas por perfil:
 
 | Tela | Administrador | Gerente | Funcionário |

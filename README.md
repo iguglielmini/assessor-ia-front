@@ -14,13 +14,27 @@ Com a API simulada:
 
 | E-mail | Senha | Perfil |
 |---|---|---|
-| italo.guglielmini@gmail.com | `demoAdmin` | Administrador, dono da plataforma (acesso total, inclusive IA e canais) |
+| admin@assessoria.example | `demoAdmin` | Administrador, dono da plataforma (acesso total, inclusive IA e canais) |
 | marina@auroracalcados.com.br | `demo` | Gerente, dona da Aurora |
 | bianca@auroracalcados.com.br | `demo` | Gerente (Painel, Conversas, Conhecimento, Agentes e Equipe, sem administradores) |
 | carlos@auroracalcados.com.br | `demo` | Funcionário (Painel, fila e conversas que assumiu, Conhecimento só para consulta) |
 | diego@auroracalcados.com.br | `vemo-4827-tasu` | Funcionário no primeiro acesso (senha provisória) |
 
 Para usar o FastAPI: `NEXT_PUBLIC_API_MOCK=false` e `API_URL=http://localhost:8000`.
+
+### Modo simulado no build de produção
+
+`npm run build` e `npm start` falham com `NEXT_PUBLIC_API_MOCK=true`. O modo simulado pula a checagem de
+sessão e mostra a empresa fictícia, então uma variável esquecida no deploy publicaria a demonstração no
+lugar do sistema real. Para o build local, use `NEXT_PUBLIC_API_MOCK=false` com `API_URL` apontando para o
+FastAPI.
+
+`ALLOW_MOCK_IN_PRODUCTION=true` libera o build com o modo simulado. Use só para publicar a demonstração
+de propósito; nunca no deploy do sistema real. Em `npm run dev` a variável não faz diferença.
+
+```bash
+NEXT_PUBLIC_API_MOCK=true ALLOW_MOCK_IN_PRODUCTION=true npm run build   # demonstração pública
+```
 
 ## Scripts
 

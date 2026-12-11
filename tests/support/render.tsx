@@ -7,7 +7,7 @@ import { mockRequest } from "@/lib/api/mock";
 import { makeQueryClient } from "@/lib/query-client";
 
 export const users = {
-  admin: ["italo.guglielmini@gmail.com", "demoAdmin"],
+  admin: ["admin@assessoria.example", "demoAdmin"],
   marina: ["marina@auroracalcados.com.br", "demo"],
   bianca: ["bianca@auroracalcados.com.br", "demo"],
   carlos: ["carlos@auroracalcados.com.br", "demo"],
