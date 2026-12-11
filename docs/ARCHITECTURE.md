@@ -224,7 +224,8 @@ preço e cardápio, que é o caso comum. Fotos HEIC do iPhone não são aceitas 
 
 O fluxo de criar, editar, colocar no ar e as versões está documentado com fluxograma no backend, em
 [`docs/fluxos/agentes.md`](https://github.com/iguglielmini/assessor-ia-back/blob/main/docs/fluxos/agentes.md),
-junto com o que falta (excluir assistente, descartar rascunho, histórico e restaurar).
+com excluir assistente, descartar o rascunho, o histórico de versões (`/agentes/versoes`) e voltar
+para uma versão. Voltar carrega a versão no rascunho; só vale no atendimento depois de colocar no ar.
 
 ```
 mensagem do cliente

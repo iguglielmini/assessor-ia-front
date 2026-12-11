@@ -13,6 +13,7 @@ import { routes } from "@/config/routes";
 import { publishStateBadge, publishStateLabels } from "../constants";
 import { useAgentsConfig } from "../hooks";
 import type { AgentsConfig, PublishState } from "../types";
+import { RemovalNotice, RemoveAgentButton } from "./agent-removal";
 import { RouterEditor } from "./router-editor";
 import { SpecialistEditor } from "./specialist-editor";
 
@@ -21,11 +22,14 @@ function EditScreen({
   title,
   description,
   state,
+  actions,
   children,
 }: {
   title: string;
   description: string;
   state?: PublishState;
+  /** Ações do bloco inteiro, ao lado do título (ex.: excluir o assistente). */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -36,16 +40,19 @@ function EditScreen({
           Voltar para Agentes
         </Link>
       </Button>
-      <header className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {state && state !== "published" && (
-            <Badge variant={publishStateBadge[state]}>{publishStateLabels[state]}</Badge>
-          )}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            {state && state !== "published" && (
+              <Badge variant={publishStateBadge[state]}>{publishStateLabels[state]}</Badge>
+            )}
+          </div>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            {description} As mudanças ficam como rascunho até você colocar no ar, na tela de Agentes.
+          </p>
         </div>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {description} As mudanças ficam como rascunho até você colocar no ar, na tela de Agentes.
-        </p>
+        {actions}
       </header>
       {children}
     </div>
@@ -135,9 +142,11 @@ export function AgentScreen() {
             title={agent.name}
             description="O que este assistente atende, o que consulta e como age com o cliente."
             state={agent.state}
+            actions={agent.state !== "removed" && <RemoveAgentButton agent={agent} />}
           >
+            {agent.state === "removed" && <RemovalNotice agent={agent} />}
             {/* key: depois de salvar com outro nome, o formulário recomeça com os valores salvos. */}
-            <SpecialistEditor key={agent.id} agent={agent} />
+            <SpecialistEditor key={agent.id} agent={agent} locked={agent.state === "removed"} />
           </EditScreen>
         );
       }}

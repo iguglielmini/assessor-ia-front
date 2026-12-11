@@ -1,6 +1,8 @@
 "use client";
 
-import { CircleCheck, CloudUpload } from "lucide-react";
+import { CircleCheck, CloudUpload, History, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,11 +14,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { routes } from "@/config/routes";
 import { errorMessage } from "@/lib/api/errors";
 import { formatRelative } from "@/lib/format";
 
 import { publishStateBadge, publishStateLabels } from "../constants";
-import { usePublish } from "../hooks";
+import { useDiscardChanges, usePublish } from "../hooks";
 import { useAgentsUi } from "../store";
 import type { AgentsConfig } from "../types";
 
@@ -25,6 +28,9 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
   const open = useAgentsUi((s) => s.publishOpen);
   const setOpen = useAgentsUi((s) => s.setPublishOpen);
   const publish = usePublish();
+  const discard = useDiscardChanges();
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const live = config.publishedVersion > 0;
 
   const pending = [
     ...(config.router.state !== "published" ? [{ name: "Recepção", state: config.router.state }] : []),
@@ -54,6 +60,20 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
             Tudo no ar
             {config.publishedAt && ` (atualizado ${formatRelative(config.publishedAt)} por ${config.publishedBy})`}.
           </span>
+        )}
+        {live && (
+          <Button asChild variant="ghost" size="sm">
+            <Link href={routes.agentVersions}>
+              <History aria-hidden="true" />
+              Histórico
+            </Link>
+          </Button>
+        )}
+        {live && pending.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => setDiscardOpen(true)}>
+            <Undo2 aria-hidden="true" />
+            Descartar mudanças
+          </Button>
         )}
         <Button onClick={() => setOpen(true)} disabled={!pending.length}>
           <CloudUpload aria-hidden="true" />
@@ -95,6 +115,49 @@ export function PublishBar({ config }: { config: AgentsConfig }) {
               }
             >
               {publish.isPending ? "Colocando no ar…" : "Colocar no ar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={discardOpen}
+        onOpenChange={(next) => {
+          setDiscardOpen(next);
+          if (!next) discard.reset();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Descartar as mudanças?</DialogTitle>
+            <DialogDescription>
+              Tudo volta a ser igual ao que está no ar. Assistentes criados e ainda não publicados são apagados. Isso
+              não dá para desfazer.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {pending.map((p) => (
+              <li key={p.name} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                {p.name}
+                <Badge variant={publishStateBadge[p.state]}>{publishStateLabels[p.state]}</Badge>
+              </li>
+            ))}
+          </ul>
+          {discard.error && (
+            <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
+              {errorMessage(discard.error)}
+            </p>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDiscardOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              loading={discard.isPending}
+              onClick={() => discard.mutate(undefined, { onSuccess: () => setDiscardOpen(false) })}
+            >
+              {discard.isPending ? "Descartando…" : "Descartar mudanças"}
             </Button>
           </DialogFooter>
         </DialogContent>

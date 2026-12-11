@@ -101,7 +101,12 @@ function describe(selection: Selection, config: AgentsConfig): Described | null 
     if (!agent) return null;
     return {
       title: agent.name,
-      description: agent.active ? "Atendendo." : "Desativado: a recepção não chama este assistente.",
+      description:
+        agent.state === "removed"
+          ? "Excluído: continua atendendo até você colocar as mudanças no ar."
+          : agent.active
+            ? "Atendendo."
+            : "Desativado: a recepção não chama este assistente.",
       state: agent.state,
       editPath: agentPath(agent.id),
       body: <AgentBody agent={agent} />,

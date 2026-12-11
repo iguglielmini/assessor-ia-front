@@ -17,7 +17,21 @@ import { can } from "@/lib/permissions";
 import { ApiError } from "../errors";
 import { activeAssignees, mockUsers, nextId, seedConversations } from "./db";
 import { createMember, listMembers, resetMemberPassword, setOwnPassword, updateMember } from "./team";
-import { createSpecialist, getConfig, publish, runTest, saveRouter, saveSpecialist, suggest } from "./agents";
+import {
+  createSpecialist,
+  discardChanges,
+  getConfig,
+  getVersion,
+  keepSpecialist,
+  listVersions,
+  publish,
+  removeSpecialist,
+  restoreVersion,
+  runTest,
+  saveRouter,
+  saveSpecialist,
+  suggest,
+} from "./agents";
 import {
   createBase,
   createTextDocument,
@@ -214,6 +228,14 @@ export async function mockRequest({ method, path, body, query }: MockArgs): Prom
     if (route === "POST /agents/suggest") return suggest(body as Parameters<typeof suggest>[0]);
     const spec = path.match(/^\/agents\/specialists\/([^/]+)$/);
     if (spec && method === "PUT") return saveSpecialist(spec[1], body as Parameters<typeof saveSpecialist>[1]);
+    if (spec && method === "DELETE") return removeSpecialist(spec[1]);
+    const keep = path.match(/^\/agents\/specialists\/([^/]+)\/keep$/);
+    if (keep && method === "POST") return keepSpecialist(keep[1]);
+    if (route === "POST /agents/discard") return discardChanges();
+    if (route === "GET /agents/versions") return listVersions();
+    const version = path.match(/^\/agents\/versions\/(\d+)(\/restore)?$/);
+    if (version && method === "GET" && !version[2]) return getVersion(Number(version[1]));
+    if (version && method === "POST" && version[2]) return restoreVersion(Number(version[1]));
   }
 
   // ---------- conhecimento ----------

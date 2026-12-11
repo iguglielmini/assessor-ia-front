@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { publishStateBadge, publishStateLabels } from "../constants";
 import { useAgentsUi, type Selection } from "../store";
 import { lastTestPath } from "../test-path";
-import type { AgentsConfig, Specialist } from "../types";
+import type { AgentsConfig, PublishState, Specialist } from "../types";
 
 /** A partir de quantos assistentes a busca aparece. */
 const SEARCH_FROM = 7;
@@ -39,7 +39,8 @@ export function FlowMap({ config }: { config: AgentsConfig }) {
     (sel.kind !== "agent" || (selection.kind === "agent" && selection.id === sel.id));
 
   const { router, specialists } = config;
-  const active = specialists.filter((s) => s.active).length;
+  // Quem vai sair na próxima publicação ainda aparece, mas não conta como ativo.
+  const active = specialists.filter((s) => s.active && s.state !== "removed").length;
   const term = normalize(query.trim());
   const visible = term ? specialists.filter((s) => normalize(`${s.name} ${s.intent}`).includes(term)) : specialists;
   // Situações ativas: as fixas ligadas e as regras de encaminhamento da empresa.
@@ -226,13 +227,15 @@ function AgentNode({
       className="w-full"
       selected={selected}
       passed={passed}
-      muted={!agent.active}
+      muted={!agent.active || agent.state === "removed"}
       onClick={onClick}
       title={agent.name}
       subtitle={agent.intent}
       state={agent.state}
       footer={
-        !agent.active ? (
+        agent.state === "removed" ? (
+          <span className="text-xs text-muted-foreground">Atende até a próxima publicação</span>
+        ) : !agent.active ? (
           <span className="text-xs text-muted-foreground">Desativado</span>
         ) : !agent.baseIds.length ? (
           <span className="inline-flex items-center gap-1 text-xs text-warning">
@@ -263,7 +266,7 @@ function FlowNode({
   icon?: React.ReactNode;
   title: string;
   subtitle: string;
-  state?: "new" | "changed" | "published";
+  state?: PublishState;
   footer?: React.ReactNode;
   muted?: boolean;
   className?: string;
